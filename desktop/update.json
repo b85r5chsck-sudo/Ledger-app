@@ -1,8 +1,8 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "minApp": "1.0.6",
-  "sha256": "d6d32675e37213f4537a1ea51f79ae11dd36ac71b87ce2e4a36b664fada5687b",
-  "notes": "Fixed: on a laptop the buttons at the top went off the right edge; when they don’t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu.",
-  "sig": "85Jw6mTbTiwxlFKS1SC5z/ZeahIefyPfQzY0+gTm2k1V+3GWCDqAdmQYse9np8kBX0F6qgljdvimdrIyto4gAg==",
-  "page": "index-1.2.2.html"
+  "sha256": "294e887fa36b5cf8a78c339b4ace33777c75e68d776cac6c2c7d71af952cab78",
+  "notes": "The guides stay up to date: Help now has Quick Guide, Complete Guide and When Something Goes Wrong marked (newest, online). They open the newest version from the website, so new guides arrive with every update. The guides built into the app are still there for when there’s no internet. On an iPhone or iPad they are in the ⋮ menu.",
+  "sig": "i/WEZ4jeFN9QP/iSn2oFRABc49PzP4oJuiPR6TOPL/Cx4SrStUumvJwrMSOxXt68T9ZQ6hxNuDNN18Mqq+WGBw==",
+  "page": "index-1.2.3.html"
 }

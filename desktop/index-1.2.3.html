@@ -4629,7 +4629,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.2";
+var APP_VERSION = "1.2.3";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4639,6 +4639,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.3", note: "The guides stay up to date: Help now has Quick Guide, Complete Guide and When Something Goes Wrong marked (newest, online). They open the newest version from the website, so new guides arrive with every update. The guides built into the app are still there for when there\u2019s no internet. On an iPhone or iPad they are in the \u22ee menu." },
   { version: "1.2.2", note: "Fixed: on a laptop the buttons at the top went off the right edge; when they don\u2019t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu." },
   { version: "1.2.1", note: "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed." },
   { version: "1.2.0", note: "New look. Cleaner colours, a menu with icons, and a proper dark mode. Order Sheet: a one-line Priced by choice, shorter rows that fit the screen, supplier names that stay at the top as you scroll, and a Ticked only switch. Ordering: the order you are building is listed with its total, past orders fold up, a Recent orders page with a way back to it, and a red dot on suppliers with an order waiting. Recipes: Priced by as a drop-down, totals beside the ingredients on a wide screen, and a Method box that grows. Less-used buttons are under More. Costing opens on a period that has orders. Press / to search. Fixed: a failed sign-in to the online copy now shows the reason. Nothing you have saved changes." },
@@ -13567,19 +13568,43 @@ function tgMakeLinkId(){ return "tg-" + Date.now() + "-" + Math.random().toStrin
 // ever adds it once (its seeded flags), so it doesn't come back.
 var HELP_FOLDER_RE = /^https:\/\/1drv\.ms\/f\/c\/1FE6BF500C92C82E\//i;
 function isHelpFolderLink(l){ return !!(l && HELP_FOLDER_RE.test(String(l.url || ""))); }
-function removeHelpFolderLinks(){
+// 1.2.3 — per Simon: the guides must stay up to date, but a page update can't change the copies
+// built into the installed app. So the newest guides are on the business's website (published with
+// every version, in /guides/), and the Help menu (computers) and the ⋮ menu (iPhone, iPad, web) get a
+// link to each, opened in the browser. The built-in guides stay for when there's no internet.
+// Each start the three links are put right (added, or their address updated); nothing else in the
+// list is touched apart from the old OneDrive link, which is taken out (1.2.2).
+var NEWEST_GUIDES = [
+  { id: "kl-newest-quick", label: "Quick Guide (newest, online)", file: "Quick-Guide.pdf" },
+  { id: "kl-newest-complete", label: "Complete Guide (newest, online)", file: "Complete-Guide.pdf" },
+  { id: "kl-newest-wrong", label: "When Something Goes Wrong (newest, online)", file: "When-Something-Goes-Wrong.pdf" }
+];
+var GUIDE_SITES = { chequers: "https://chequers-app.pages.dev/guides/" }; // the desktop app's own website, by client
+function newestGuidesBase(){
+  if(isTrainingGuideDesktopAvailable()){ var k = String((BRAND && BRAND.client) || "").trim().toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDE_SITES, k) ? GUIDE_SITES[k] : ""; }
+  return /^https?:$/.test(location.protocol) ? location.origin + "/guides/" : ""; // the web app is on that website
+}
+function isNewestGuideLink(l){ return !!(l && NEWEST_GUIDES.some(function(g){ return g.id === l.id; })); }
+function helpLinksPutRight(links){
+  var base = newestGuidesBase();
+  var keep = (Array.isArray(links) ? links : []).filter(function(l){ return !isHelpFolderLink(l) && !isNewestGuideLink(l); });
+  var want = keep.concat(base ? NEWEST_GUIDES.map(function(g){ return { id: g.id, label: g.label, url: base + g.file + "?v=" + encodeURIComponent(APP_VERSION) }; }) : []);
+  var sig = function(a){ return JSON.stringify((a || []).map(function(l){ return [l.id, l.label, l.url]; })); };
+  return sig(want) === sig(links) ? null : want;
+}
+function updateHelpLinks(){
   if(isTrainingGuideDesktopAvailable()){
     try{
       Promise.resolve(window.desktopTrainingGuide.getLinks()).then(function(links){
-        if(!Array.isArray(links) || !links.some(isHelpFolderLink)) return;
-        return window.desktopTrainingGuide.saveLinks(links.filter(function(l){ return !isHelpFolderLink(l); }));
+        var next = helpLinksPutRight(links);
+        if(next) return window.desktopTrainingGuide.saveLinks(next); // the Help menu is rebuilt with them
       }).catch(function(){});
     }catch(e){}
     return false;
   }
-  var links = state.trainingGuideLinks || [];
-  if(!links.some(isHelpFolderLink)) return false;
-  state.trainingGuideLinks = links.filter(function(l){ return !isHelpFolderLink(l); });
+  var next = helpLinksPutRight(state.trainingGuideLinks || []);
+  if(!next) return false;
+  state.trainingGuideLinks = next;
   return true;
 }
 function tgOpenLink(link){
@@ -23122,7 +23147,7 @@ if(migrateSuppliersFromItems()) persist();
   toast("A090", "Tidied the " + BATCH_SUPPLIER_NAME + " items: " + bits.join(", ") + ". Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", 12000);
 })();
 (function(){
-  if(removeHelpFolderLinks()) persist(); // 1.2.2 — no more Help Files (OneDrive) link
+  if(updateHelpLinks()) persist(); // 1.2.2 — no more Help Files (OneDrive) link; 1.2.3 — links to the newest guides
 })();
 (function(){ // 6.2.6 — carried allergens are right from the first screen, even when nothing else saves on opening
   try{ if(reconcileRecipeAllergens()) persist(); }catch(e){}

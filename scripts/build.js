@@ -84,6 +84,14 @@ if (fs.existsSync(desk)) {
   }
 }
 
+// 1.2.3: the newest Help guides (PDF), published with every version and linked from the app's Help
+// menu and ⋮ menu as "(newest, online)". Only .pdf files are copied.
+const guides = path.join(root, "guides");
+if (fs.existsSync(guides)) {
+  fs.mkdirSync(path.join(out, "guides"), { recursive: true });
+  for (const f of fs.readdirSync(guides)) if (/\.pdf$/i.test(f)) fs.copyFileSync(path.join(guides, f), path.join(out, "guides", f));
+}
+
 fs.writeFileSync(path.join(out, "client-config.js"),
   `window.LEDGER_CLIENT = ${JSON.stringify(cfg, null, 2)};\n` +
   // the desktop app gets these settings from brand/brand.json through its preload bridge
