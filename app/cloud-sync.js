@@ -144,6 +144,7 @@
       if (!local) return;
       var o = local.obj, i = list.indexOf(o);
       if (i >= 0) list.splice(i, 1);
+      if (typeof deletedRemember === "function" && kind !== "order") deletedRemember(kind + "s", o, row.updated_by || "another device"); // desktop 1.2.1: kept so it can be brought back
       if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name));
       if (kind === "supplier") tombstoneAdd("suppliers", supplierKeyOf(o.name));
       if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name));

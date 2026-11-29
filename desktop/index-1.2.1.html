@@ -2093,7 +2093,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
     </nav>
     <div class="set-main">
       <button class="set-x" id="close-settings-top" type="button" aria-label="Close" title="Close">✕</button>
-      <section class="set-pane on" data-pane="general"><header class="set-top"><h3><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/></svg>General</h3><p>How the app looks and which suppliers come first.</p></header><div class="set-body"><div class="set-grp"><h4>Look</h4><div class="set-row"><div class="set-l"><b>Colour</b><span>Colour of buttons and headings.</span></div><div class="set-ctl"><select id="settings-colour-theme"><option value="green">Green (default)</option><option value="blue">Blue</option><option value="yellow">Yellow</option><option value="red">Red</option></select></div></div></div><div class="set-grp"><h4>Top suppliers</h4><div class="set-sub">Up to 5 suppliers listed first. Spreadsheets stay A–Z.</div><details id="settings-top-details" class="top-sup-details">
+      <section class="set-pane on" data-pane="general"><header class="set-top"><h3><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/></svg>General</h3><p>How the app looks and which suppliers come first.</p></header><div class="set-body"><div class="set-grp"><h4>Look</h4><div class="set-row"><div class="set-l"><b>Colour</b><span>Colour of buttons and headings.</span></div><div class="set-ctl"><select id="settings-colour-theme"><option value="green">Green (default)</option><option value="blue">Blue</option><option value="yellow">Yellow</option><option value="red">Red</option></select></div></div></div><div class="set-grp" id="settings-updates-grp"><h4>Updates</h4><div class="set-row"><div class="set-l"><b>Check for updates</b><span id="settings-update-note">Gets the newest version of the app.</span></div><div class="set-ctl"><button class="btn ghost" id="btn-check-updates" type="button">Check now</button></div></div></div><div class="set-grp"><h4>Top suppliers</h4><div class="set-sub">Up to 5 suppliers listed first. Spreadsheets stay A–Z.</div><details id="settings-top-details" class="top-sup-details">
         <summary class="top-sup-summary"><span id="settings-top-summary">None — all A–Z</span><svg class="top-sup-caret" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="top-sup-panel">
           <div id="settings-top-suppliers"></div>
@@ -4624,7 +4624,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.0";
+var APP_VERSION = "1.2.1";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4634,6 +4634,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.1", note: "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed." },
   { version: "1.2.0", note: "New look. Cleaner colours, a menu with icons, and a proper dark mode. Order Sheet: a one-line Priced by choice, shorter rows that fit the screen, supplier names that stay at the top as you scroll, and a Ticked only switch. Ordering: the order you are building is listed with its total, past orders fold up, a Recent orders page with a way back to it, and a red dot on suppliers with an order waiting. Recipes: Priced by as a drop-down, totals beside the ingredients on a wide screen, and a Method box that grows. Less-used buttons are under More. Costing opens on a period that has orders. Press / to search. Fixed: a failed sign-in to the online copy now shows the reason. Nothing you have saved changes." },
   { version: "1.0.7", note: "Fixed: the ledger check now reads sub-headings that were recoloured in Excel (for example grey instead of blue), so items no longer show as being under a different sub-heading. “Keep the app\u2019s sub-heading” no longer adds rows to the ledger when it can\u2019t read a sub-heading, and says plainly if an item couldn\u2019t be moved. New in the ledger check: repeated sub-headings with nothing under them can be tidied back to blank spare rows (a copy of the ledger is saved first)." },
   { version: "1.0.6", note: "New: Updates without a new installer. When a newer version is ready, a box at the top right says so: press Update now and the app saves, then restarts on it. Every update is checked before it is used, and Help \u203a Go back to the built-in version undoes one. New: Online copy. Sign in with \u2601 Online copy (next to the status at the top) and this computer shares its items, suppliers, recipes and saved orders with the iPads, iPhones and web app, about every 30 seconds. The ledger on the network drive works as before. A full backup (.json) now brings in suppliers\u2019 details (address, email, phone, account number, ordering method and notes) and saved orders too, not just items and recipes. Links in the app only ever open web pages, email or phone numbers." },
@@ -7165,6 +7166,7 @@ function batchUsersText(users){
 }
 function deleteBatchItem(item){
   state.items = state.items.filter(function(x){ return x.id !== item.id; });
+  deletedRemember("items", item); // 1.2.1
   tombstoneAdd("items", keyOf(item.supplier, item.name));
 }
 // V6.0.6 — every Batch Recipe should be on the Order Sheet under CHEQUERS
@@ -7219,8 +7221,49 @@ function moveHealthIssues(){ // V6.0.7 — sub-heading moves the ledger couldn't
       ] } };
   });
 }
-function healthAllIssues(){ return health.issues.concat(typeof batchHealthIssues === "function" ? batchHealthIssues() : [], typeof moveHealthIssues === "function" ? moveHealthIssues() : []); }
+function healthAllIssues(){ return health.issues.concat(typeof batchHealthIssues === "function" ? batchHealthIssues() : [], typeof moveHealthIssues === "function" ? moveHealthIssues() : [], typeof deletedHealthIssues === "function" ? deletedHealthIssues() : []); }
+// 1.2.1 — things deleted in the app (or on another computer or device) that aren't on the ledger's Order Sheet:
+// each with who deleted it and when, "Bring it back" and "Delete for good". The ones still in the ledger come from the check.
+function deletedHealthIssues(){
+  var inLedger = {};
+  (health.issues || []).forEach(function(i){ if(i.id.indexOf("deleted-") === 0) ((i.fix && i.fix.choices) || []).forEach(function(c){ if(c.app && c.app.item) inLedger[ledgerLooseKey(c.app.item.supplier, c.app.item.name)] = 1; }); });
+  return deletedOpen().filter(function(e){ return !(e.kind === "items" && inLedger[ledgerLooseKey(e.supplier, e.name)]); }).map(function(e){
+    var what = e.kind === "items" ? "item" : e.kind === "suppliers" ? "supplier" : (e.data && recipeType(e.data) === "menuitem" ? "menu item" : "batch recipe");
+    return { id: "gone-" + e.id, group: "Deleted", local: true, title: e.name + (e.kind === "items" ? " (" + e.supplier + ")" : "") + " was deleted",
+      detail: deletedWhoText(e) + " It was a" + (what === "item" ? "n" : "") + " " + what + ".",
+      fix: { choices: [
+        { label: "Bring it back", fp: e.id, local: { kind: "restoreDeleted", delId: e.id },
+          explain: "Puts the " + what + " \u201c" + e.name + "\u201d back in the app with everything it had when it was deleted." + (e.kind === "items" ? " The next save puts it back on the ledger." : "") + " Undo (top bar) takes it out again." },
+        { label: "Delete for good", fp: e.id, local: { kind: "forgetDeleted", delId: e.id },
+          explain: "Deletes the " + what + " \u201c" + e.name + "\u201d for good: the copy kept when it was deleted is thrown away, so it can't be brought back." } ] } };
+  });
+}
+function deletedTabKey(e){ return e.kind === "items" ? "ordering" : e.kind === "suppliers" ? "suppliers" : (e.data && recipeType(e.data) === "menuitem" ? "menuitem" : "recipes"); }
+function healthRunDeletedFix(target){ // 1.2.1 — Bring it back / Delete for good, for one line or a whole group
+  var done = 0, back = 0, msg = "", list = deletedList(), work = [];
+  for(var q0 = 0; q0 < target.ids.length; q0++){ // every tab it touches is checked before anything changes
+    var id0 = target.ids[q0], iss0 = healthAllIssues().filter(function(i){ return i.id === id0; })[0];
+    var ci0 = target.choices && target.choices[id0] != null ? target.choices[id0] : target.choice;
+    var f0 = iss0 && iss0.fix && iss0.fix.choices ? iss0.fix.choices[ci0] : null;
+    var e0 = f0 && f0.local ? list.filter(function(x){ return x.id === f0.local.delId; })[0] : null;
+    if(e0 && guardTabWrite(deletedTabKey(e0))){ healthFix.message = null; renderHealthUI(); renderHealthPanel(); return; }
+  }
+  for(var q = 0; q < target.ids.length; q++){
+    var id = target.ids[q], iss = healthAllIssues().filter(function(i){ return i.id === id; })[0];
+    var ci = target.choices && target.choices[id] != null ? target.choices[id] : target.choice;
+    var f = iss && iss.fix && iss.fix.choices ? iss.fix.choices[ci] : null;
+    var e = f && f.local ? list.filter(function(x){ return x.id === f.local.delId; })[0] : null;
+    if(!e) continue;
+    if(f.local.kind === "restoreDeleted"){ try{ deletedRestore(e); back++; done++; }catch(err){ msg = err.message; } }
+    else { deletedForget(e); done++; }
+  }
+  if(done){ persist(); renderAll(); }
+  healthFix.message = done ? { text: "Done: " + (back ? back + " brought back" + (back === 1 ? "" : "") + " (Undo in the top bar takes " + (back === 1 ? "it" : "them") + " out again)" : "") + (back && done > back ? "; " : "") + (done > back ? (done - back) + " deleted for good" : "") + "." + (msg ? " " + msg + "." : "") }
+    : { text: msg ? msg + "." : "Already sorted, or it changed since. The list has been refreshed." };
+  renderHealthUI(); renderHealthPanel();
+}
 function healthRunLocalFix(target){
+  if(target.ids.length && target.ids[0].indexOf("gone-") === 0){ healthFix.confirm = null; healthRunDeletedFix(target); return; } // 1.2.1
   var iss = healthAllIssues().filter(function(i){ return i.id === target.ids[0]; })[0];
   var f = iss && iss.fix && iss.fix.choices ? iss.fix.choices[target.choice] : null;
   healthFix.confirm = null;
@@ -7254,6 +7297,7 @@ function healthRunLocalFix(target){
     var item = batchItemFor(r);
     if(item) deleteBatchItem(item);
     state.recipes = state.recipes.filter(function(x){ return x.id !== r.id; });
+    deletedRemember("recipes", r); // 1.2.1
     tombstoneAdd("recipes", recipeKeyOf(r.name));
     if(activeIdGet("menuitem") === r.id){ var rest = state.recipes.filter(function(x){ return recipeType(x) === "menuitem"; }); activeIdSet("menuitem", rest.length ? rest[0].id : null); }
     persist(); renderAll(); refreshRecipePanel("menuitem");
@@ -8945,6 +8989,7 @@ document.getElementById("orders-table-wrap").addEventListener("click", function(
     if(idx>=0){
       var removed = state.items[idx];
       state.items.splice(idx,1);
+      deletedRemember("items", removed); // 1.2.1
       tombstoneAdd("items", keyOf(removed.supplier, removed.name));
       persist();
       renderOrders();
@@ -9889,6 +9934,7 @@ function onRecipeEditorClick(e){
         deleteBatchItem(batchItem);
       }
       state.recipes = state.recipes.filter(function(r){ return r.id !== recipe.id; });
+      deletedRemember("recipes", recipe); // 1.2.1
       tombstoneAdd("recipes", recipeKeyOf(name));
       var remaining = state.recipes.filter(function(r){ return recipeType(r) === kind; });
       activeIdSet(kind, remaining.length ? remaining[0].id : null);
@@ -10542,6 +10588,63 @@ function reclaimTombstonesForLiveRecords(){
   state.recipes.forEach(function(r){ delete tb.recipes[recipeKeyOf(r.name)]; });
   state.suppliers.forEach(function(s){ delete tb.suppliers[supplierKeyOf(s.name)]; });
 }
+// 1.2.1 — a copy of everything deleted (an item, supplier or recipe), with when and on which computer,
+// so the ledger check can list it with "Bring it back" or "Delete for good". Newest first, at most 300.
+var DELETED_KEEP = 300;
+function deletedList(){ state.meta = state.meta || {}; if(!Array.isArray(state.meta.deletedRecords)) state.meta.deletedRecords = []; return state.meta.deletedRecords; }
+function deletedKeyOf(kind, o){ return kind === "items" ? keyOf(o.supplier, o.name) : kind === "suppliers" ? supplierKeyOf(o.name) : recipeKeyOf(o.name); }
+function deletedRemember(kind, obj, by){
+  try{
+    if(!obj || !obj.name) return;
+    var list = deletedList(), key = deletedKeyOf(kind, obj);
+    var rtype = kind === "recipes" ? recipeType(obj) : ""; // a batch recipe and a menu item can share a name
+    for(var i = list.length - 1; i >= 0; i--) if(list[i].kind === kind && list[i].key === key && (list[i].rtype || "") === rtype) list.splice(i, 1); // one line per record: the latest deletion
+    list.unshift({ id: uid("del"), kind: kind, key: key, rtype: rtype, name: String(obj.name), supplier: kind === "items" ? String(obj.supplier || "") : "",
+      at: new Date().toISOString(), by: String(by || (typeof computerName === "function" && computerName()) || "this computer"), data: JSON.parse(JSON.stringify(obj)) });
+    if(list.length > DELETED_KEEP) list.length = DELETED_KEEP;
+  }catch(e){}
+}
+// the deleted copies whose record isn't back in the app (Undo or a re-add brings it back: then it's dropped)
+function deletedOpen(){
+  var live = { items: {}, suppliers: {}, recipes: {} };
+  state.items.forEach(function(it){ live.items[keyOf(it.supplier, it.name)] = 1; });
+  state.suppliers.forEach(function(x){ live.suppliers[supplierKeyOf(x.name)] = 1; });
+  (state.recipes || []).forEach(function(r){ live.recipes[recipeType(r) + "|" + recipeKeyOf(r.name)] = 1; });
+  return deletedList().filter(function(e){ return e && e.kind && live[e.kind] && !live[e.kind][e.kind === "recipes" ? (e.rtype || recipeType(e.data || {})) + "|" + e.key : e.key]; });
+}
+function deletedWhoText(e){
+  if(!e) return "Who deleted it wasn't recorded (deleted before 1.2.1).";
+  var d = new Date(e.at), when = isNaN(d) ? "" : d.toLocaleDateString("en-GB") + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return "Deleted on " + e.by + (when ? ", " + when : "") + ".";
+}
+// puts a deleted copy back in the app; returns what came back, or throws a message
+function deletedRestore(e){
+  var d = JSON.parse(JSON.stringify(e.data || {})), tb = ensureTombstoneStore();
+  delete d.cloudId; delete d.ledgerPrevName; delete d.ledgerAddDeclined; delete d.categoryMovePending; delete d.categoryMoveFailed; delete d.categoryMoveFrom;
+  if(e.kind === "items"){
+    if(state.items.some(function(x){ return keyOf(x.supplier, x.name) === e.key; })) throw new Error(e.name + " is already in the app");
+    if(!d.id || state.items.some(function(x){ return x.id === d.id; })) d.id = uid("item"); // recipes that used it link up again by its own id
+    d.addedAt = new Date().toISOString(); // the next save puts it back on the ledger (or matches the row that's still there)
+    insertItemInAlphabeticalPosition(d); ensureSupplierRecord(d.supplier);
+  } else if(e.kind === "suppliers"){
+    if(state.suppliers.some(function(x){ return supplierKeyOf(x.name) === e.key; })) throw new Error(e.name + " is already in the app");
+    if(!d.id || state.suppliers.some(function(x){ return x.id === d.id; })) d.id = uid("supplier");
+    state.suppliers.push(d);
+  } else {
+    var rt = e.rtype || recipeType(d);
+    if((state.recipes || []).some(function(x){ return recipeKeyOf(x.name) === e.key && recipeType(x) === rt; })) throw new Error(e.name + " is already in the app");
+    if(!d.id || state.recipes.some(function(x){ return x.id === d.id; })) d.id = uid("recipe");
+    delete d.sharedId; delete d.sharedProvisional; // shared again as a new record, so the old deletion can't take it away
+    state.recipes.push(d);
+    // a batch recipe's own Order Sheet item, deleted with it, comes back with it
+    var it = d.completedItemId && deletedOpen().filter(function(x){ return x.kind === "items" && x.data && x.data.id === d.completedItemId; })[0];
+    if(it){ try{ d.completedItemId = deletedRestore(it).id; }catch(err){} }
+  }
+  delete tb[e.kind][e.key];
+  var list = deletedList(), ix = list.indexOf(e); if(ix >= 0) list.splice(ix, 1);
+  return d;
+}
+function deletedForget(e){ var list = deletedList(), ix = list.indexOf(e); if(ix >= 0) list.splice(ix, 1); } // the record stays deleted for good
 // Merges a remote tombstone set (read from a hidden sheet in a linked/backup
 // file written by this app, possibly from another device) into the local
 // set — a pure union keyed by domain: once either side recorded a deletion
@@ -10778,7 +10881,7 @@ function mergeSharedRecords(fileRecs){
       dels[key] = { at: F.at || new Date().toISOString(), name: F.rec && F.rec.name || null, type: F.rec && F.rec.type || null, aka: F.rec && F.rec.aka || [], old: F.rec && F.rec.old || [] };
       if(L){
         if(B && L.fp === B.l){ // deleted elsewhere, not changed here: delete here too
-          if(kind === "recipe") state.recipes = state.recipes.filter(function(x){ return x !== L.obj; });
+          if(kind === "recipe"){ deletedRemember("recipes", L.obj, F.by || "another computer"); state.recipes = state.recipes.filter(function(x){ return x !== L.obj; }); } // 1.2.1
           else state.orders = state.orders.filter(function(x){ return x !== L.obj; });
           res.removed++;
         } else { delete dels[key]; res.conflicts.push(L.rec.name || L.rec.sid); } // changed here after it was deleted elsewhere: kept
@@ -19445,7 +19548,7 @@ document.getElementById("res-ok").addEventListener("click", function(){
   var removed = [];
   state.suppliers = state.suppliers.filter(function(x){
     if(!ids[x.id] || !still[x.id]) return true;
-    removed.push(x.name); tombstoneAdd("suppliers", supplierKeyOf(x.name)); return false;
+    removed.push(x.name); deletedRemember("suppliers", x); tombstoneAdd("suppliers", supplierKeyOf(x.name)); return false;
   });
   document.getElementById("modal-remove-empty-suppliers").classList.remove("open");
   if(!removed.length) return;
@@ -19476,6 +19579,7 @@ document.getElementById("confirm-delete-supplier").addEventListener("click", fun
   if(idx>=0){
     var removed = state.suppliers[idx];
     state.suppliers.splice(idx,1);
+    deletedRemember("suppliers", removed); // 1.2.1
     tombstoneAdd("suppliers", supplierKeyOf(removed.name));
     persist();
     renderSuppliers();
@@ -20403,6 +20507,53 @@ document.getElementById("btn-settings").addEventListener("click", function(){
 document.getElementById("settings-send-mode").addEventListener("change", function(){ applySendModeUI(this.value); });
 // 6.3.0 — Settings side menu: one group at a time; opens on the last group used this session.
 var settingsPane = "general";
+// 1.2.1 — Settings › Check for updates. On an iPhone or iPad (the web app) a new version only took over
+// once the app was fully closed; this fetches it now and restarts the app on it. The desktop app keeps
+// its own check (Help › Check for updates…), which a page can't start.
+function settingsUpdateNote(msg){
+  var note = document.getElementById("settings-update-note"), btn = document.getElementById("btn-check-updates");
+  if(!note || !btn) return;
+  var web = !window.desktopApp && "serviceWorker" in navigator && /^https?:$/.test(location.protocol);
+  btn.hidden = !web;
+  note.textContent = msg || (web ? "You have version " + APP_VERSION + ". Gets the newest version now, without closing the app."
+    : window.desktopApp ? "You have version " + APP_VERSION + ". Use Help \u203a Check for updates\u2026 in the menu bar. The app also checks by itself every 4 hours."
+    : "You have version " + APP_VERSION + ". Reload the page to get the newest version.");
+}
+var settingsUpdateBusy = false;
+function checkForWebUpdate(){
+  if(settingsUpdateBusy) return;
+  var btn = document.getElementById("btn-check-updates");
+  function done(msg){ settingsUpdateBusy = false; if(btn) btn.disabled = false; settingsUpdateNote(msg); }
+  settingsUpdateBusy = true; if(btn) btn.disabled = true; settingsUpdateNote("Checking for a newer version\u2026");
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg){ done("This copy isn't saved for offline use, so reloading the page gets the newest version."); return; }
+    var start = function(w){ // a new version is downloaded and checked: switch to it and restart the app
+      settingsUpdateNote("A newer version is ready. Restarting the app on it\u2026");
+      try{ persist(); }catch(e){}
+      if(!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", function(){ if(!webReleaseReloading){ webReleaseReloading = true; location.reload(); } });
+      w.postMessage({ type: "SKIP_WAITING" });
+      setTimeout(function(){ if(!webReleaseReloading) done("The new version is downloaded. Close the app fully (swipe it away) and open it again to use it."); }, 8000);
+    };
+    if(reg.waiting){ start(reg.waiting); return; }
+    return reg.update().then(function(){
+      var w = reg.installing || reg.waiting;
+      if(!w){ done("You have the newest version (" + APP_VERSION + ")."); return; }
+      if(w.state === "installed"){ start(w); return; }
+      var gaveUp = setTimeout(function(){ done("A newer version is still downloading. Try again in a minute."); }, 60000);
+      w.addEventListener("statechange", function(){
+        if(w.state === "installed"){ clearTimeout(gaveUp); start(reg.waiting || w); }
+        else if(w.state === "redundant"){ clearTimeout(gaveUp); done("The newer version didn't download properly. Try again when the connection is better."); }
+      });
+    });
+  }).catch(function(e){ done("Couldn't check for updates" + (navigator.onLine === false ? ": this device is offline." : ". Try again in a moment.")); });
+}
+document.addEventListener("click", function(e){ if(e.target && e.target.id === "btn-check-updates") checkForWebUpdate(); });
+// the worker only takes over early when Check now asks it to, so a change of worker means a new release:
+// every open window of the app reloads onto it (none keeps running the old page)
+var webReleaseReloading = false;
+if(!window.desktopApp && "serviceWorker" in navigator && navigator.serviceWorker.controller){
+  navigator.serviceWorker.addEventListener("controllerchange", function(){ if(webReleaseReloading) return; webReleaseReloading = true; try{ persist(); }catch(e){} location.reload(); });
+}
 function showSettingsPane(name){
   var modal = document.getElementById("modal-settings");
   var found = false;
@@ -20422,6 +20573,7 @@ function showSettingsPane(name){
     modal.querySelectorAll(".set-top").forEach(function(t){ t.style.backgroundImage = "linear-gradient(90deg, var(--set-paper) 45%, color-mix(in srgb, var(--set-paper) 55%, transparent)), " + pencil; });
   }
   var v = document.getElementById("settings-version"); if(v) v.textContent = APP_VERSION + (APP_VERSION_TAG || "");
+  settingsUpdateNote(); // 1.2.1
   var bk = document.getElementById("settings-backup-now");
   if(bk) bk.addEventListener("click", function(){ var b = document.getElementById("btn-export"); if(b) b.click(); });
   var ra = document.getElementById("settings-restore-all"), rf = document.getElementById("restore-all-file");
@@ -21202,11 +21354,17 @@ function healthWorkerMain(){
     Object.keys(L).forEach(function(k){
       var l = L[k];
       if(!A[k]){
-        if(l.some(function(x){ return ownRows[x.r]; })) return; // 6.2.4 — the app's own row: the next save looks after it
+        if(l.some(function(x){ var o = ownRows[x.r]; return o && (o === 1 || o === ikey(x.s) + "||" + nk(x.n)); })) return; // 6.2.4 — the app's own row: the next save looks after it (1.2.1: only while that row still holds that item)
         if(tomb[k]){ var nmap = {}; l.forEach(function(x){ nmap[x.r] = x.n; });
-          add("Items","deleted-"+k, l[0].n + " (" + l[0].s + ") was deleted in the app but is still in the ledger", "Order_Sheet row " + l.map(function(x){ return x.r; }).join(", ") + ".",
-            { simple: false, fp: l.map(function(x){ return [x.r, x.p, String(x.code == null ? "" : x.code), x.c || ""]; }), ops: [{ kind: "clearRows", rows: l.map(function(x){ return x.r; }), names: nmap }], label: "Clear " + (l.length === 1 ? "row " : "rows ") + l.map(function(x){ return x.r; }).join(", "),
-              explain: "Clears " + l[0].n + " from Order_Sheet " + (l.length === 1 ? "row " : "rows ") + l.map(function(x){ return x.r; }).join(", ") + ". The row stays as a blank spare row, and the drop-down lists are refreshed." }); }
+          // 1.2.1 — a deletion: bring it back (the copy kept when it was deleted, or else the ledger's row), or delete it for good
+          var dl = l[0], dWho = (app.deletedWho || {})[k] || "Who deleted it wasn't recorded (deleted before 1.2.1).", dRows = l.map(function(x){ return x.r; }).join(", ");
+          var dFp = l.map(function(x){ return [x.r, x.p, String(x.code == null ? "" : x.code), x.c || ""]; });
+          add("Items","deleted-"+k, dl.n + " (" + dl.s + ") was deleted", dWho + " It's still on Order_Sheet " + (l.length === 1 ? "row " : "rows ") + dRows + ".",
+            { choices: [
+              { simple: false, fp: dFp, app: { kind: "restore", item: { name: dl.n, supplier: app.redirectNames && app.redirectNames[skey(dl.s)] || dl.s, category: dl.c || "", price: Math.abs(dl.p) < 0.0001 ? null : dl.p, productCode: String(dl.code == null ? "" : dl.code).trim(), costPerGramOrEach: dl.pg } },
+                label: "Bring it back", explain: "Puts " + dl.n + " back in the app under " + dl.s + ", with everything it had when it was deleted (or as it is in the ledger, if no copy was kept). The ledger isn't changed. Undo (top bar) takes it out again." },
+              { simple: false, fp: dFp, ops: [{ kind: "clearRows", rows: l.map(function(x){ return x.r; }), names: nmap }], label: "Delete for good",
+                explain: "Deletes " + dl.n + " for good: it's cleared from Order_Sheet " + (l.length === 1 ? "row " : "rows ") + dRows + " (the row stays as a blank spare row) and can't be brought back. The drop-down lists are refreshed." } ] }); }
         else {
           var lo = l[0], loNames = {}; loNames[lo.r] = lo.n;
           var loUnit = String(lo.ch || "").trim().toLowerCase(); if(["weight","volume","each","auto"].indexOf(loUnit) < 0) loUnit = "auto";
@@ -21299,7 +21457,7 @@ function healthWorkerMain(){
       var names = {}; junk.forEach(function(x){ names[x.r] = x.name; });
       add("Items", "dupheads-" + skey(s.name), s.name + ": " + junk.length + " repeated sub-heading" + (junk.length === 1 ? "" : "s") + " with nothing under " + (junk.length === 1 ? "it" : "them"),
         "Order_Sheet rows " + junk.slice(0, 8).map(function(x){ return x.r; }).join(", ") + (junk.length > 8 ? " and " + (junk.length - 8) + " more" : "") + ".",
-        { simple: false, fp: junk.map(function(x){ return [x.r, x.name]; }), ops: [{ kind: "clearHeads", rows: junk.map(function(x){ return x.r; }), names: names }], label: "Tidy " + (junk.length === 1 ? "it" : "them"),
+        { simple: true /* 1.2.1: only empty copies (colour-read ones only in a repeated set) */, fp: junk.map(function(x){ return [x.r, x.name]; }), ops: [{ kind: "clearHeads", rows: junk.map(function(x){ return x.r; }), names: names }], label: "Tidy " + (junk.length === 1 ? "it" : "them"),
           explain: "Clears the " + junk.length + " repeated sub-heading row" + (junk.length === 1 ? "" : "s") + " under " + s.name + " back to blank spare rows. The sub-headings with items under them, and every item, stay exactly as they are. A copy of the ledger is saved first." });
     });
     // 6.2.4 — a supplier heading with nothing under it, for a supplier the app doesn't have
@@ -21796,13 +21954,26 @@ function healthWorkerMain(){
         }
         keep[ref] = c0; });
       for(var ur = 52; ur <= 69; ur++){ var uc = dcells["I" + ur]; if(uc && uc.inner && !keep["C" + ur]){ keep["C" + ur] = uc; moved = true; } }
-      var newNames = {}, order = [], itemDv = [], col = 5, nameReg = {};
+      var newNames = {}, order = [], itemDv = [], col = 5, nameReg = Object.create(null);
       function regName(n){ var k = n.toLowerCase(); if(nameReg[k]) return true; nameReg[k] = 1; return false; }
       function putC(ref, textV){ keep[ref] = { attrs: ' t="inlineStr"', inner: '<is><t xml:space="preserve">' + escX(textV) + '</t></is>' }; }
+      // 1.2.1 — a sub-heading repeated inside one supplier's block (copies left by 1.0.6) is one list: its rows and items join up
+      SUPS.forEach(function(sp){
+        var byCat = Object.create(null), merged = [];
+        sp.cats.forEach(function(c){ var k = c.name.toLowerCase(); if(byCat[k]){ byCat[k].rows = byCat[k].rows.concat(c.rows); byCat[k].items = byCat[k].items.concat(c.items); } else { byCat[k] = c; merged.push(c); } });
+        sp.cats = merged;
+      });
+      // every supplier name is a list name first; a sub-heading that clashes with one, or with another supplier's
+      // sub-heading, turns that supplier's drop-down into one plain list instead of stopping the whole rebuild
+      SUPS.forEach(function(sp){ if(regName(sp.name)) throw new Error("The list name " + sp.name + " is used twice (Excel ignores capitals); nothing was changed"); });
+      var catReg = Object.create(null);
+      SUPS.forEach(function(sp){
+        sp.useCats = sp.cats.length > 0 && sp.cats.every(function(c){ var k = c.name.toLowerCase(); return okName(c.name) && !nameReg[k] && !catReg[k]; });
+        if(sp.useCats) sp.cats.forEach(function(c){ catReg[c.name.toLowerCase()] = 1; });
+      });
       SUPS.forEach(function(sp){
         var L = colL(col); putC(L + 8, sp.name);
-        if(regName(sp.name)) throw new Error("The list name " + sp.name + " is used twice (Excel ignores capitals); nothing was changed");
-        var useCats = sp.cats.length && sp.cats.every(function(c){ return okName(c.name); });
+        var useCats = sp.useCats;
         if(useCats){
           var cats = sp.cats.slice().sort(function(a, b){ return skey(a.name) < skey(b.name) ? -1 : 1; });
           cats.forEach(function(c, i){ putC(L + (9 + i), c.name); });
@@ -21811,7 +21982,6 @@ function healthWorkerMain(){
           cats.forEach(function(c){
             var its = uniqSorted(c.items); putC(L + r3, c.name);
             its.forEach(function(it, j){ putC(L + (r3 + 1 + j), it); });
-            if(regName(c.name)) throw new Error("The list name " + c.name + " is used twice (Excel ignores capitals); nothing was changed");
             newNames[c.name] = "DATA!$" + L + "$" + r3 + ":$" + L + "$" + (r3 + its.length);
             if(c.rows.length) itemDv.push({ rows: c.rows, f: "DATA!$" + L + "$" + (r3 + 1) + ":$" + L + "$" + (r3 + Math.max(its.length, 1)) });
             r3 += its.length + 2;
@@ -21921,11 +22091,17 @@ function healthMakeWorker(){
   return health.worker;
 }
 
+function healthDeletedWho(){ // 1.2.1 — "Deleted on iMac 1, 27/11/2026 21:40." for each deleted item, keyed like the check keys ledger rows
+  var out = {}, ik = function(v){ return String(v == null ? "" : v).toLowerCase().replace(/[\s._\-]+/g, ""); }, nk = function(v){ return String(v == null ? "" : v).trim().toLowerCase().replace(/\s+/g, " "); };
+  deletedOpen().slice().reverse().forEach(function(e){ if(e.kind === "items") out[ik(e.supplier) + "||" + nk(e.name)] = deletedWhoText(e); });
+  return out;
+}
 function healthAppSnapshot(){
   return {
     items: state.items.map(function(it){ return { id: it.id, supplier: it.supplier||"", name: it.name||"", category: it.category||"", price: it.price, productCode: it.productCode||"", unitType: it.unitType||"" }; }),
     recipes: (state.recipes||[]).map(function(r){ return { id: r.id, name: r.name, type: recipeType(r), ingredients: (r.ingredients||[]).map(function(g){ return { id: g.id, itemId: g.itemId||null }; }) }; }),
     tombstones: Object.keys((state.meta && state.meta.tombstones && state.meta.tombstones.items) || {}),
+    deletedWho: healthDeletedWho(), // 1.2.1
     redirects: supplierRedirectKeys().keys, redirectNames: supplierRedirectKeys().names, // 6.2.4
     ownRows: healthOwnLedgerRows(), // 6.2.4
     supplierKeys: healthAppSupplierKeys() // 6.2.4
@@ -21959,7 +22135,7 @@ function healthAppSupplierKeys(){
 function healthOwnLedgerRows(){
   var rows = {}, la = state.meta && state.meta.ledgerAdded && state.meta.ledgerAdded.items || {};
   var live = {}; state.items.forEach(function(it){ live[it.id] = it; });
-  Object.keys(la).forEach(function(id){ var e = la[id], it = live[id]; if(it && e && e.row && itemLooseKeyPlain(it.supplier, it.name) === itemLooseKeyPlain(it.supplier, e.name)) rows[e.row] = 1; });
+  Object.keys(la).forEach(function(id){ var e = la[id], it = live[id]; if(it && e && e.row && itemLooseKeyPlain(it.supplier, it.name) === itemLooseKeyPlain(it.supplier, e.name)) rows[e.row] = supplierKeyPlain(resolveSupplierRedirect(it.supplier) || it.supplier) + "||" + String(it.name).replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim().toLowerCase(); }); // 1.2.1 — with its supplier and name: a row number noted earlier may hold another item now
   return rows;
 }
 function healthHash(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + ":" + str.length; }
@@ -22117,6 +22293,16 @@ function healthRunAppFix(target){
       if(target.expect && target.expect[id] != null && target.expect[id] !== healthFixSig(f)) throw soft("That changed since you confirmed it, so nothing was changed. Please look at it again");
       var a = f.app;
       if(syncState.linkedPath !== linkedPath || health.gen !== startGen) throw soft("The ledger changed while checking, so nothing was changed. Please try again");
+      if(a.kind === "restore"){ // 1.2.1 — a deleted item still in the ledger: the copy kept when it was deleted, else the ledger's row
+        var rk = ledgerLooseKey(a.item.supplier, a.item.name), kept = deletedOpen().filter(function(e){ return e.kind === "items" && ledgerLooseKey(e.supplier, e.name) === rk; })[0];
+        if(kept){
+          try{ deletedRestore(kept); }catch(err){ throw soft(err.message); }
+          var tbr = ensureTombstoneStore().items; Object.keys(tbr).forEach(function(tk){ var ti = tk.indexOf("||"); if(ti > 0 && ledgerLooseKey(tk.slice(0, ti), tk.slice(ti + 2)) === rk) delete tbr[tk]; });
+          after.suppliers = true;
+          return { kind: "add", text: "Done: " + kept.name + " is back in the app under " + kept.supplier + ", as it was when it was deleted. Undo (top bar) takes it out again." };
+        }
+        a = { kind: "add", item: a.item };
+      }
       if(a.kind === "add"){
         var src = a.item, key = keyOf(src.supplier, src.name);
         if(state.items.some(function(x){ return keyOf(x.supplier, x.name) === key; })) throw soft(src.name + " is already in the app");
@@ -22147,6 +22333,7 @@ function healthRunAppFix(target){
         if(keyOf(item.supplier, item.name) !== keyOf(a.supplier, a.name)) throw soft("That item was renamed since the check, so nothing was changed");
         if(a.kind === "delete"){
           state.items = state.items.filter(function(x){ return x.id !== item.id; });
+          deletedRemember("items", item); // 1.2.1
           tombstoneAdd("items", keyOf(item.supplier, item.name));
           return { kind: "delete", text: "Done: " + item.name + " deleted from the app. Undo (top bar) brings it back." };
         }
@@ -22318,6 +22505,9 @@ function healthRunFix(target){
   if(!window.desktopHealth){ healthFix.message = { bad: true, text: "Fixing needs the desktop app." }; renderHealthPanel(); return; }
   healthFix.busy = true; healthFix.confirm = null; healthFix.message = { text: "Fixing… (the app stays usable)" }; renderHealthPanel();
   var haveLock = false, snap = null, appSigAtLock = null, linkedPath = syncState.linkedPath, fixedOk = false, fixErr = null;
+  var goneForGood = {}; // 1.2.1 — "Delete for good" on a deleted item: its kept copy goes too, once the ledger row is cleared
+  target.ids.forEach(function(id){ if(id.indexOf("deleted-") !== 0) return; var iss = healthAllIssues().filter(function(i){ return i.id === id; })[0];
+    ((iss && iss.fix && iss.fix.choices) || []).forEach(function(c){ if(c.app && c.app.item) goneForGood[ledgerLooseKey(c.app.item.supplier, c.app.item.name)] = 1; }); });
   function release(){ if(haveLock){ haveLock = false; syncWriteInFlight = false; if(syncWritePending) startQueuedSave(); } } // code review 6.2.5 — queued callers get this save's result
   healthWaitForSyncIdle().then(function(){
     syncWriteInFlight = true; haveLock = true;  // the sync now waits for us (it queues itself as "pending")
@@ -22373,6 +22563,8 @@ function healthRunFix(target){
         if(!w || !w.ok){ var e = new Error((w && w.changed) ? "The ledger changed while the fix was being prepared, so nothing was changed. Please try again" : "Couldn't save the ledger (" + ((w && w.error) || "unknown") + ")"); e.soft = !!(w && w.changed); throw e; }
         healthFix.message = { text: "Done: " + file.done.join("; ") + ". Backup saved as “" + file.backup + "” in Documents › Backups › Ledger fixes." };
         fixedOk = true;
+        var forgot = deletedOpen().filter(function(e){ return e.kind === "items" && goneForGood[ledgerLooseKey(e.supplier, e.name)]; });
+        if(forgot.length){ forgot.forEach(deletedForget); persist(); }
       });
     });
   }).catch(function(e){
@@ -22436,7 +22628,8 @@ var HEALTH_ROW_TEXT = {
   pricedby: ["item is priced by a different unit", "items are priced by a different unit"],
   "app-only": ["item is in the app but not in the ledger", "items are in the app but not in the ledger"],
   "ledger-only": ["item is in the ledger but not in the app", "items are in the ledger but not in the app"],
-  deleted: ["item deleted in the app is still in the ledger", "items deleted in the app are still in the ledger"],
+  deleted: ["item was deleted (it's still in the ledger)", "items were deleted (they're still in the ledger)"], // 1.2.1
+  gone: ["thing was deleted", "things were deleted"], // 1.2.1
   dup: ["item is in the ledger more than once", "items are in the ledger more than once"],
   "move-failed": ["item couldn't be moved to its sub-heading in the ledger", "items couldn't be moved to their sub-heading in the ledger"],
   cascade: ["item can't be picked on Batch Recipe", "items can't be picked on Batch Recipe"],
@@ -22448,14 +22641,15 @@ var HEALTH_ROW_TEXT = {
 var HEALTH_SECTIONS = [
   { name: "The ledger file", kinds: ["file"] },
   { name: "Costs", kinds: ["price"] },
-  { name: "Missing items", kinds: ["app-only","ledger-only","deleted","dup","dupcode"] },
+  { name: "Deleted", kinds: ["deleted","gone"] }, // 1.2.1 — the blue ones
+  { name: "Missing items", kinds: ["app-only","ledger-only","dup","dupcode"] },
   { name: "Recipes", kinds: ["br","lookup","ing","ingled","batch-missing","batch-stale"] },
   { name: "Other differences", kinds: ["cat","code","pricedby","move-failed"] },
   { name: "Drop-downs and headings", kinds: ["dupheads","emptyblock","badname","master","ref","noname","cascade","nodv","notin","caps-sup","caps-cat"] }
 ];
 function healthSectionOf(row){
   for(var s = 0; s < HEALTH_SECTIONS.length; s++) if(HEALTH_SECTIONS[s].kinds.indexOf(row.kind) >= 0) return s;
-  return row.issues[0].group === "Drop-downs" ? 5 : 4;
+  return row.issues[0].group === "Drop-downs" ? 6 : 5;
 }
 function healthMoney(i){ // how far apart the two prices are, for sorting
   var gap = 0;
@@ -22501,7 +22695,14 @@ function healthRowFixes(row){
   }
   if(k === "app-only"){ var s = pick(function(c){ return c.app && c.app.kind === "send"; }); if(s) out.push({ side: "app", send: true, choices: s, label: "Send all " + n + " to the ledger" }); }
   if(k === "ledger-only"){ var a = pick(function(c){ return c.app && c.app.kind === "add"; }); if(a) out.push({ side: "app", choices: a, label: "Add all " + n + " to the app" }); }
-  if(k === "deleted" && iss.every(function(i){ return i.fix && i.fix.ops; })) out.push({ side: "ledger", choices: null, label: "Clear all " + n + " from the ledger" });
+  if(k === "deleted"){ // 1.2.1
+    var rb = pick(function(c){ return c.app && c.app.kind === "restore"; }); if(rb) out.push({ side: "app", choices: rb, label: "Bring all " + n + " back" });
+    var dg = pick(function(c){ return !!c.ops; }); if(dg) out.push({ side: "ledger", choices: dg, label: "Delete all " + n + " for good" });
+  }
+  if(k === "gone"){ // 1.2.1
+    var rb2 = pick(function(c){ return c.local && c.local.kind === "restoreDeleted"; }); if(rb2) out.push({ side: "local", choices: rb2, label: "Bring all " + n + " back" });
+    var dg2 = pick(function(c){ return c.local && c.local.kind === "forgetDeleted"; }); if(dg2) out.push({ side: "local", choices: dg2, label: "Delete all " + n + " for good" });
+  }
   if(k === "emptyblock" && iss.every(function(i){ return i.fix && i.fix.ops; })) out.push({ side: "ledger", choices: null, label: "Clear all " + n + " empty headings" }); // 6.2.4
   return out;
 }
@@ -22525,7 +22726,11 @@ function healthRowExplain(row, fx){
   if(k === "app-only") return "Saves these " + n + " items to the ledger now, under " + sup + ". If " + sup + " has no spare rows the app will say so.";
   if(k === "ledger-only") return "Adds these " + n + " items to the app under " + sup + ", sized the same way an import does. Undo (top bar) takes them out again.";
   if(k === "emptyblock") return "Clears these " + n + " supplier headings, which have no items and aren't in the app, back to blank spare rows. The drop-down lists are refreshed. Nothing else in the ledger changes."; // 6.2.4
-  if(k === "deleted") return "Clears these " + n + " items you deleted in the app from their Order_Sheet rows. The rows stay as blank spare rows and the drop-down lists are refreshed.";
+  if(k === "deleted" || k === "gone"){ // 1.2.1
+    if(fx.side === "ledger") return "Deletes these " + n + " items for good: they're cleared from their Order_Sheet rows (the rows stay as blank spare rows) and can't be brought back. The drop-down lists are refreshed.";
+    if(k === "gone" && /for good/.test(fx.label)) return "Deletes these " + n + " for good: the copies kept when they were deleted are thrown away, so they can't be brought back.";
+    return "Puts these " + n + " back in the app, with everything they had when they were deleted." + (k === "deleted" ? " The ledger isn't changed." : "") + " Undo (top bar) takes them out again.";
+  }
   var what = { price: "price", code: "product code", cat: "sub-heading", pricedby: "“priced by”" }[k];
   if(fx.side === "ledger") return "Writes the app's " + what + " into the ledger for these " + n + " items" + eg(true) + ". Nothing else in the ledger changes.";
   var txt = "Changes these " + n + " items in the app to the ledger's " + what + eg(false) + ". The ledger isn't changed. Undo (top bar) puts them all back.";
@@ -22579,8 +22784,12 @@ function renderHealthUI(){
   if(st === "checking"){ cls = "checking"; label = "Checking the ledger…"; short = "Checking…"; }
   else if(partial && !n){ cls = "partial"; label = "Ledger check: no problems found, but some checks couldn't run"; short = "Partly checked"; }
   else if(st === "error"){ cls = "bad"; label = "Ledger check couldn't read the ledger"; short = "Check failed"; }
-  else if(st === "off" && n){ cls = "warn"; label = n + " batch recipe" + (n===1?"":"s") + " to check"; short = n + " to check"; } // V6.0.6 — no ledger, but batch issues
+  else if(st === "off" && n){ cls = "warn"; label = n + " thing" + (n===1?"":"s") + " to check"; short = n + " to check"; } // 1.2.1 — not only batch recipes now // V6.0.6 — no ledger, but batch issues
   else if(st === "done"){ cls = n ? "warn" : "ok"; label = n ? n + " ledger issue" + (n===1?"":"s") + " found" : "Ledger check: everything matches"; short = n ? n + " to check" : "Ledger OK"; }
+  // 1.2.1 — only deletions to look at: blue (purple with the Blue colour setting), not the yellow of a problem
+  if(n && (st === "done" || st === "off") && vis.every(function(i){ var k = healthKind(i); return k === "deleted" || k === "gone"; })){
+    cls = "info"; short = n + " deleted"; label = n + " deleted thing" + (n === 1 ? "" : "s") + ": bring back or delete for good";
+  }
   btn.className = "health-btn health-" + cls;
   btn.querySelector(".health-label").textContent = short;
   btn.title = label + (health.checkedAt ? " — checked " + health.checkedAt.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : "");
@@ -22614,17 +22823,17 @@ function renderHealthPanel(){
   if(limited){
     vis = vis.filter(function(i){ return i.local; });
     var ledgerTxt = st === "off" ? "Link your Excel ledger (top bar) to check it." : st === "error" ? "Couldn't check the ledger: " + health.error + ". " + when : "Checking the ledger…";
-    head.textContent = (vis.length ? vis.length + " batch recipe" + (vis.length===1?"":"s") + " to look at · " : "") + ledgerTxt;
+    head.textContent = (vis.length ? vis.length + " thing" + (vis.length===1?"":"s") + " to look at · " : "") + ledgerTxt; // 1.2.1 — deleted things show here too
     if(!vis.length && !ign){ body.innerHTML = ""; return; }
   } else { var nRows = healthRows(vis).length; head.textContent = (vis.length ? nRows + " thing" + (nRows===1?"":"s") + " to look at" : (health.notChecked.length ? "Partly checked" : "Everything matches")) + (waiting ? " · " + waiting + " waiting for the next save" : "") + (when ? " · " + when : "") + (st === "checking" ? " · checking again…" : ""); }
   var html = "", dis = healthFix.busy ? " disabled" : "";
   if(healthFix.message) html += '<div class="health-msg' + (healthFix.message.bad ? ' bad' : '') + '">' + esc(healthFix.message.text) + '</div>';
   var simple = vis.filter(function(i){ return i.fix && i.fix.simple; });
-  var deleted = vis.filter(function(i){ return i.id.indexOf("deleted-") === 0 && i.fix; });
+  var deleted = vis.filter(function(i){ return i.id.indexOf("deleted-") === 0 && i.fix && i.fix.choices; });
   if(simple.length || deleted.length > 1){
     html += '<div class="health-bulk">';
     if(simple.length) html += '<button type="button" class="btn primary health-fixall"' + dis + '>Fix the simple ones (' + simple.length + ')</button>';
-    if(deleted.length > 1) html += '<button type="button" class="btn ghost health-cleardeleted"' + dis + '>Clear all ' + deleted.length + ' deleted items</button>';
+    if(deleted.length > 1) html += '<button type="button" class="btn ghost health-cleardeleted"' + dis + '>Delete all ' + deleted.length + ' deleted items for good</button>';
     html += '</div>';
     if(healthFix.confirm && healthFix.confirm.bulk) html += healthConfirmHtml(healthFix.confirm);
   }
@@ -22636,7 +22845,7 @@ function renderHealthPanel(){
     var list = rowsAll.filter(function(r){ return r.section === si; });
     if(!list.length) return;
     var cnt = 0; list.forEach(function(r){ cnt += r.issues.length; });
-    html += '<details class="health-group" open><summary>' + esc(sec.name) + ' <span class="n">' + cnt + '</span></summary>';
+    html += '<details class="health-group' + (sec.name === "Deleted" ? ' health-group-del' : '') + '" open><summary>' + esc(sec.name) + ' <span class="n">' + cnt + '</span></summary>';
     list.slice(0, 60).forEach(function(r){ html += healthRowHtml(r, dis); });
     if(list.length > 60) html += '<div class="health-note">…and ' + (list.length - 60) + ' more.</div>';
     html += '</details>';
@@ -22667,6 +22876,11 @@ function initHealthUI(){
     '.health-btn svg{ width:17px; height:17px; flex:none; } .health-btn:hover{ filter:brightness(.97); }' +
     '.health-btn.health-ok{ color:var(--good,#2e7d4f); background:var(--good-soft,#e3f3e8); border-color:transparent; }' +
     '.health-btn.health-warn{ color:var(--warn,#9a6c17); background:var(--warn-soft,#f6ecd4); border-color:var(--warn,#9a6c17); }' +
+    '.health-btn.health-info{ color:var(--hinfo,#1f5fbf); background:var(--hinfo-soft,#e4eefc); border-color:var(--hinfo,#1f5fbf); }' + // 1.2.1 — deletions only
+    ':root[data-colour="blue"] .health-btn.health-info{ --hinfo:#7a3fc0; --hinfo-soft:#f0e7fb; }' +
+    ':root[data-theme="dark"] .health-btn.health-info{ --hinfo:#8fb6f5; --hinfo-soft:#18263d; } :root[data-theme="dark"][data-colour="blue"] .health-btn.health-info{ --hinfo:#c3a1f0; --hinfo-soft:#2a1d3d; }' +
+    '@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .health-btn.health-info{ --hinfo:#8fb6f5; --hinfo-soft:#18263d; } :root:not([data-theme="light"])[data-colour="blue"] .health-btn.health-info{ --hinfo:#c3a1f0; --hinfo-soft:#2a1d3d; } }' +
+    '.health-group-del summary .n{ color:var(--hinfo,#1f5fbf); } :root[data-colour="blue"] .health-group-del{ --hinfo:#7a3fc0; }' +
     '.health-btn.health-partial{ color:var(--warn,#9a6c17); background:var(--warn-soft,#f6ecd4); border-color:transparent; }' +
     '.health-btn.health-bad{ color:#b3261e; background:#fbe3e1; border-color:#b3261e; } .health-btn.health-off{ opacity:.6; } .health-btn.health-checking{ color:var(--ink-muted,#666); }' +
     '.health-btn .health-tick{ display:none; } .health-btn.health-ok .health-tick{ display:inline; }' +
@@ -22728,7 +22942,7 @@ function initHealthUI(){
       var fx = rowF ? healthRowFixes(rowF)[+fr.dataset.n] : null; if(!fx) return;
       var ex3 = {}; rowF.issues.forEach(function(i){ ex3[i.id] = healthFixSig(fx.choices ? i.fix.choices[fx.choices[i.id]] : i.fix); });
       healthFix.confirm = { row: rowF.key, ids: rowF.issues.map(function(i){ return i.id; }), choice: null, choices: fx.choices, label: rowF.kind + " (all " + rowF.issues.length + ")",
-        explain: healthRowExplain(rowF, fx), expect: ex3, appOnly: fx.side === "app", appKind: fx.side === "app" ? ((fx.send || (fx.blankApp && rowF.issues.some(healthCatBlank))) ? "send" : "set") : null, blankApp: !!fx.blankApp, local: false };
+        explain: healthRowExplain(rowF, fx), expect: ex3, appOnly: fx.side === "app" || fx.side === "local", appKind: fx.side === "app" ? ((fx.send || (fx.blankApp && rowF.issues.some(healthCatBlank))) ? "send" : "set") : null, blankApp: !!fx.blankApp, local: fx.side === "local" };
       healthFix.message = null; renderHealthPanel(); return;
     }
     if(e.target.closest(".health-fixall")){
@@ -22739,11 +22953,11 @@ function initHealthUI(){
       healthFix.message = null; renderHealthPanel(); return;
     }
     if(e.target.closest(".health-cleardeleted")){
-      var del = healthVisibleIssues().filter(function(i){ return i.id.indexOf("deleted-") === 0 && i.fix; });
-      var rowsN = 0; del.forEach(function(i){ rowsN += i.fix.ops[0].rows.length; });
-      var ex2 = {}; del.forEach(function(i){ ex2[i.id] = healthFixSig(i.fix); });
-      healthFix.confirm = { bulk: true, ids: del.map(function(i){ return i.id; }), choice: null, label: "clear deleted", expect: ex2,
-        explain: "Clears " + del.length + " item" + (del.length === 1 ? "" : "s") + " you deleted in the app from " + rowsN + " Order_Sheet row" + (rowsN === 1 ? "" : "s") + " (e.g. " + del.slice(0, 3).map(function(i){ return i.title.split(" was deleted")[0]; }).join("; ") + (del.length > 3 ? "; …" : "") + "). The rows stay as blank spare rows and the drop-down lists are refreshed." };
+      var del = healthVisibleIssues().filter(function(i){ return i.id.indexOf("deleted-") === 0 && i.fix && i.fix.choices; });
+      var rowsN = 0, chD = {}; del.forEach(function(i){ rowsN += i.fix.choices[1].ops[0].rows.length; chD[i.id] = 1; }); // 1.2.1 — the Delete for good choice
+      var ex2 = {}; del.forEach(function(i){ ex2[i.id] = healthFixSig(i.fix.choices[1]); });
+      healthFix.confirm = { bulk: true, ids: del.map(function(i){ return i.id; }), choice: null, choices: chD, label: "clear deleted", expect: ex2,
+        explain: "Deletes " + del.length + " item" + (del.length === 1 ? "" : "s") + " for good (they can't be brought back), clearing them from " + rowsN + " Order_Sheet row" + (rowsN === 1 ? "" : "s") + " (e.g. " + del.slice(0, 3).map(function(i){ return i.title.split(" was deleted")[0]; }).join("; ") + (del.length > 3 ? "; …" : "") + "). The rows stay as blank spare rows and the drop-down lists are refreshed." };
       healthFix.message = null; renderHealthPanel(); return;
     }
     if(e.target.closest(".health-confirm-no")){ healthFix.confirm = null; renderHealthPanel(); return; }
@@ -23057,6 +23271,7 @@ window.addEventListener("focus", applyBackupFlashState);
       if (!local) return;
       var o = local.obj, i = list.indexOf(o);
       if (i >= 0) list.splice(i, 1);
+      if (typeof deletedRemember === "function" && kind !== "order") deletedRemember(kind + "s", o, row.updated_by || "another device"); // desktop 1.2.1: kept so it can be brought back
       if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name));
       if (kind === "supplier") tombstoneAdd("suppliers", supplierKeyOf(o.name));
       if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name));

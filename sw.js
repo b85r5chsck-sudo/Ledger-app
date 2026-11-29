@@ -63,6 +63,13 @@ self.addEventListener("activate", event => {
   })());
 });
 
+// 1.2.1: Settings > Check for updates. The page asks a new release that has finished
+// installing to take over now; the page then reloads straight onto it, so it still never
+// mixes two releases.
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
 function isAppEntry(url) {
   const scope = new URL(self.registration.scope);
   return url.origin === scope.origin &&

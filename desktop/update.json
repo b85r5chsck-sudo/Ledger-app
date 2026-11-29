@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minApp": "1.0.6",
-  "sha256": "11891c4c4b259aceb42bb36d633b192848cf5aa9b0975a807d987df337f3b997",
-  "notes": "New look. Cleaner colours, a menu with icons, and a proper dark mode. Order Sheet: a one-line Priced by choice, shorter rows that fit the screen, supplier names that stay at the top as you scroll, and a Ticked only switch. Ordering: the order you are building is listed with its total, past orders fold up, a Recent orders page with a way back to it, and a red dot on suppliers with an order waiting. Recipes: Priced by as a drop-down, totals beside the ingredients on a wide screen, and a Method box that grows. Less-used buttons are under More. Costing opens on a period that has orders. Press / to search. Fixed: a failed sign-in to the online copy now shows the reason. Nothing you have saved changes.",
-  "sig": "pGk9hJuT+WzsResQyHp5rHot+TZl29WBY+lTrIbC4qZfAQOsMy6nOK4T5YSldGiHnuNW5SbJkRPDrk3lL+qYCA==",
-  "page": "index-1.2.0.html"
+  "sha256": "8c4b21a9c252794c3b7fd781378bfede108540509668cf30b9c162ad807f8fb1",
+  "notes": "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed.",
+  "sig": "6wkrpsBsY/iuxSSYnhoC4e4InOd7l1bPVsaPZU4XmJqL6OPTQVuzIr1ip1Bedz3dLwV+kvW3b1B5jXi+Vpo9Bw==",
+  "page": "index-1.2.1.html"
 }
