@@ -1,8 +1,8 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "minApp": "1.0.6",
-  "sha256": "8c4b21a9c252794c3b7fd781378bfede108540509668cf30b9c162ad807f8fb1",
-  "notes": "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed.",
-  "sig": "6wkrpsBsY/iuxSSYnhoC4e4InOd7l1bPVsaPZU4XmJqL6OPTQVuzIr1ip1Bedz3dLwV+kvW3b1B5jXi+Vpo9Bw==",
-  "page": "index-1.2.1.html"
+  "sha256": "d6d32675e37213f4537a1ea51f79ae11dd36ac71b87ce2e4a36b664fada5687b",
+  "notes": "Fixed: on a laptop the buttons at the top went off the right edge; when they don’t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu.",
+  "sig": "85Jw6mTbTiwxlFKS1SC5z/ZeahIefyPfQzY0+gTm2k1V+3GWCDqAdmQYse9np8kBX0F6qgljdvimdrIyto4gAg==",
+  "page": "index-1.2.2.html"
 }

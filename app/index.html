@@ -1685,7 +1685,12 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
 .ordering-backbar .ordering-back{ padding-left:6px; color:var(--accent-strong); font-weight:600; }
 .ordering-backbar .ordering-back:hover{ background:var(--accent-soft); color:var(--accent-strong); }
 /* ---- top bar: one line; Undo and Redo as a pair of icon buttons ---- */
-.topbar{ flex-wrap:nowrap; }
+/* 1.2.2 — per Simon: on a laptop the buttons went off the right edge (one line needs about 1610px
+   with the ledger link, shield and online copy showing). The bar now wraps when it doesn't fit, so
+   the buttons move down to a second line inside the window; on a wide screen it stays one line.
+   The app name keeps its width instead of being squeezed. */
+.topbar{ flex-wrap:wrap; row-gap:8px; }
+.topbar > .brand{ flex:none; }
 .topbar > .btn, .topbar > .v2-more, .topbar > .undo-redo-group{ flex:none; }
 .topbar .v2-undo-redo{ gap:0 !important; margin-left:6px; }
 .topbar .v2-undo-redo .btn{ font-size:0; gap:0; width:34px; padding:0; justify-content:center; }
@@ -1694,7 +1699,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
 .topbar .v2-undo-redo .btn:last-child{ border-radius:0 var(--radius-sm) var(--radius-sm) 0; margin-left:-1px; }
 .topbar .v2-more-top .v2-more-btn{ width:34px; padding:0; justify-content:center; }
 .topbar #btn-settings{ order:0; }
-@media (max-width:1100px){ .topbar{ flex-wrap:wrap; } .brand-pencil{ display:none; } }
+@media (max-width:1100px){ .brand-pencil{ display:none; } }
 </style>
 </head>
 <body>
@@ -4624,7 +4629,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.1";
+var APP_VERSION = "1.2.2";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4634,6 +4639,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.2", note: "Fixed: on a laptop the buttons at the top went off the right edge; when they don\u2019t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu." },
   { version: "1.2.1", note: "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed." },
   { version: "1.2.0", note: "New look. Cleaner colours, a menu with icons, and a proper dark mode. Order Sheet: a one-line Priced by choice, shorter rows that fit the screen, supplier names that stay at the top as you scroll, and a Ticked only switch. Ordering: the order you are building is listed with its total, past orders fold up, a Recent orders page with a way back to it, and a red dot on suppliers with an order waiting. Recipes: Priced by as a drop-down, totals beside the ingredients on a wide screen, and a Method box that grows. Less-used buttons are under More. Costing opens on a period that has orders. Press / to search. Fixed: a failed sign-in to the online copy now shows the reason. Nothing you have saved changes." },
   { version: "1.0.7", note: "Fixed: the ledger check now reads sub-headings that were recoloured in Excel (for example grey instead of blue), so items no longer show as being under a different sub-heading. “Keep the app\u2019s sub-heading” no longer adds rows to the ledger when it can\u2019t read a sub-heading, and says plainly if an item couldn\u2019t be moved. New in the ledger check: repeated sub-headings with nothing under them can be tidied back to blank spare rows (a copy of the ledger is saved first)." },
@@ -13555,18 +13561,25 @@ function tgMakeLinkId(){ return "tg-" + Date.now() + "-" + Math.random().toStrin
 // back on the next launch. Standalone HTML build only; the Mac/Windows
 // desktop builds get the same seed via main.js, since their links live
 // in the native config, not this state object.
-function seedHelpFolderLink(){
-  // V6.0.5 — per the user: new OneDrive help-files link; old saved links are moved over to it
-  var HELP_URL = "https://1drv.ms/f/c/1FE6BF500C92C82E/IgBL2HdEdKZbTIhr4Vu4ykNzAXhlYw2XrVpkGZ57EbkI3FI?e=WhhrCb";
+// 1.2.2 — per Simon: the Help Files (OneDrive) link is gone. Any saved link to the
+// OneDrive help folder (old or new address) is taken out, in this browser's own list
+// and, on a computer, in the app's list (so it leaves the Help menu too). main.js only
+// ever adds it once (its seeded flags), so it doesn't come back.
+var HELP_FOLDER_RE = /^https:\/\/1drv\.ms\/f\/c\/1FE6BF500C92C82E\//i;
+function isHelpFolderLink(l){ return !!(l && HELP_FOLDER_RE.test(String(l.url || ""))); }
+function removeHelpFolderLinks(){
+  if(isTrainingGuideDesktopAvailable()){
+    try{
+      Promise.resolve(window.desktopTrainingGuide.getLinks()).then(function(links){
+        if(!Array.isArray(links) || !links.some(isHelpFolderLink)) return;
+        return window.desktopTrainingGuide.saveLinks(links.filter(function(l){ return !isHelpFolderLink(l); }));
+      }).catch(function(){});
+    }catch(e){}
+    return false;
+  }
   var links = state.trainingGuideLinks || [];
-  var moved = false;
-  links.forEach(function(l){ if(l && l.url === "https://1drv.ms/f/c/1FE6BF500C92C82E/IgA6kL1mQaxATprG4i6uKuSLAaZM1bzPzM3IpGwQGHnGdOk?e=qDBsgO"){ l.url = HELP_URL; moved = true; } });
-  if(moved) state.trainingGuideLinks = links;
-  if(state.meta.helpLinkSeededV5_1_2) return moved;
-  state.meta.helpLinkSeededV5_1_2 = true;
-  if(links.some(function(l){ return l.url === HELP_URL; })) return false;
-  links.push({ id: tgMakeLinkId(), label: "Help Files (OneDrive)", url: HELP_URL });
-  state.trainingGuideLinks = links;
+  if(!links.some(isHelpFolderLink)) return false;
+  state.trainingGuideLinks = links.filter(function(l){ return !isHelpFolderLink(l); });
   return true;
 }
 function tgOpenLink(link){
@@ -13749,7 +13762,12 @@ function cleanRecipeName(n){ return String(n==null ? "" : n).replace(/[\u0000-\u
 function sanitizeSheetName(name, used){
   var s = cleanRecipeName(cleanRecipeName(name||"Recipe").replace(/[\\\/\?\*\[\]:]/g,"-").slice(0,31)).replace(/^'+|'+$/g, "") || "Recipe";
   var base = s, n = 2;
-  while(used[s]){ s = (base.slice(0, 28) + "-" + n).slice(0,31); n++; }
+  // 1.2.2 — Excel treats "Mash" and "MASH" as the same tab name, so a clash is checked
+  // without capitals counting (callers keep their own keys as they were). Before this a
+  // Batch Recipe "Mash" and a Menu Item "MASH" stopped the daily backup, and with it the
+  // rest of the app's start-up (the online copy link never appeared).
+  var taken = function(x){ x = x.toLowerCase(); for(var k in used){ if(used[k] && k.toLowerCase() === x) return true; } return false; };
+  while(taken(s)){ s = (base.slice(0, 28) + "-" + n).slice(0,31); n++; }
   used[s] = true;
   return s;
 }
@@ -18648,6 +18666,7 @@ function writeMenuBackupFile(again){
       return new RegExp("^" + esc + "-\\d+$").test(sheetName);
     }
     var usedNames = {};
+    wb.worksheets.forEach(function(ws){ usedNames[ws.name] = true; }); // 1.2.2 — any tab already in the file is taken
     Object.keys(mapping).forEach(function(id){ usedNames[mbSheetName(mapping[id])] = true; });
     var mappingChanged = false;
     Object.keys(mapping).forEach(function(id){
@@ -18660,6 +18679,7 @@ function writeMenuBackupFile(again){
         mappingChanged = true;
       }
     });
+    var givenThisTime = Object.create(null); // 1.2.2 — tab names (lower case) written in this sync
     menuItemRecipes.forEach(function(recipe){
       var entry = mapping[recipe.id];
       var currentSheetName = mbSheetName(entry);
@@ -18678,12 +18698,20 @@ function writeMenuBackupFile(again){
         sheetName = sanitizeSheetName(recipe.name, usedNames);
         mapping[recipe.id] = { sheetName: sheetName, name: recipe.name };
         mappingChanged = true;
+      } else if(givenThisTime[String(currentSheetName).toLowerCase()]){
+        // 1.2.2 — two saved tab names that differ only by capitals (Mash / MASH): Excel sees one
+        // tab, already written for the other recipe this time, so this one gets a name of its own
+        delete usedNames[currentSheetName];
+        sheetName = sanitizeSheetName(recipe.name, usedNames);
+        mapping[recipe.id] = { sheetName: sheetName, name: recipe.name };
+        mappingChanged = true;
       } else {
         sheetName = currentSheetName;
         if(typeof entry === "string"){ mapping[recipe.id] = { sheetName: sheetName, name: recipe.name }; mappingChanged = true; }
         var existing = wb.getWorksheet(sheetName);
         if(existing) wb.removeWorksheet(existing.id);
       }
+      givenThisTime[String(sheetName).toLowerCase()] = true;
       usedNames[sheetName] = true;
       buildMenuItemRecipeWorksheet(wb, recipe, usedNames, sheetName);
     });
@@ -23094,11 +23122,7 @@ if(migrateSuppliersFromItems()) persist();
   toast("A090", "Tidied the " + BATCH_SUPPLIER_NAME + " items: " + bits.join(", ") + ". Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", 12000);
 })();
 (function(){
-  var seeded = seedHelpFolderLink();
-  if(seeded){
-    persist();
-    toast("A088", "Added a link to the Help Files under Training Guide Links.");
-  }
+  if(removeHelpFolderLinks()) persist(); // 1.2.2 — no more Help Files (OneDrive) link
 })();
 (function(){ // 6.2.6 — carried allergens are right from the first screen, even when nothing else saves on opening
   try{ if(reconcileRecipeAllergens()) persist(); }catch(e){}
@@ -23109,17 +23133,20 @@ updateStatusPill();
 // auto-repaired, per the various one-off fixes run just above) state as
 // the baseline "nothing to undo before this" point.
 pushUndoCheckpoint();
-initColourTheme();
-initDesktopSync();
-initHealthUI(); // V5.7.11 — background ledger check (report only)
-initOrdersSync();
-initMenuBackupSync();
-Promise.resolve(maybeOfferNewClientSetup()).then(function(shown){ if(!shown) setTimeout(function(){ runFileCheck(); }, 5000); }); // 1.0.4; 1.0.5 — then the file check
-startMenuBackupHeartbeat();
-startSecurityTimer();
-applyBackupFlashState();
-maybeShowWeeklyBackupModal();
-maybeRunDailyAutoBackup();
+// 1.2.2 — each start-up step runs on its own: if one fails, it is still reported (error log)
+// but the steps after it, and the online copy at the end, still start.
+function startStep(fn){ try{ fn(); }catch(e){ setTimeout(function(){ throw e; }, 0); } }
+startStep(initColourTheme);
+startStep(initDesktopSync);
+startStep(initHealthUI); // V5.7.11 — background ledger check (report only)
+startStep(initOrdersSync);
+startStep(initMenuBackupSync);
+startStep(function(){ Promise.resolve(maybeOfferNewClientSetup()).then(function(shown){ if(!shown) setTimeout(function(){ runFileCheck(); }, 5000); }); }); // 1.0.4; 1.0.5 — then the file check
+startStep(startMenuBackupHeartbeat);
+startStep(startSecurityTimer);
+startStep(applyBackupFlashState);
+startStep(maybeShowWeeklyBackupModal);
+startStep(maybeRunDailyAutoBackup);
 setInterval(applyBackupFlashState, 5*60*1000);
 window.addEventListener("focus", applyBackupFlashState);
 
