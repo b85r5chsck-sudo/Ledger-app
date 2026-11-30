@@ -1,8 +1,14 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "minApp": "1.0.6",
-  "sha256": "294e887fa36b5cf8a78c339b4ace33777c75e68d776cac6c2c7d71af952cab78",
-  "notes": "The guides stay up to date: Help now has Quick Guide, Complete Guide and When Something Goes Wrong marked (newest, online). They open the newest version from the website, so new guides arrive with every update. The guides built into the app are still there for when there’s no internet. On an iPhone or iPad they are in the ⋮ menu.",
-  "sig": "i/WEZ4jeFN9QP/iSn2oFRABc49PzP4oJuiPR6TOPL/Cx4SrStUumvJwrMSOxXt68T9ZQ6hxNuDNN18Mqq+WGBw==",
-  "page": "index-1.2.3.html"
+  "sha256": "cd90904b0a16ee7bff8627ea74f11afc9d48ec1a04d4f1919e853e9cca50fcc4",
+  "notes": "Order Sheet: no Supplier column (each supplier has its own heading); the ↕ Move box now moves an item to another supplier as well as another sub-heading. Suppliers spelt differently (CHEQUERS_KITCHEN and CHEQUERS.KITCHEN) are now one. Recipes: a Sort choice (newest first, by code, A–Z), and the list scrolls on its own so the recipe you pick stays on screen. Ledger check: a Batch Recipe that is in twice can be tidied, keeping the copy on the Order Sheet. Settings › Advanced: disconnect this computer from the online copy. With the 1.2.4 installer, Help’s guides update themselves with every update, even with no internet.",
+  "sig": "gXPfNdkWpl5fx+dX1UGikQ8CAJZHGaq6wKdnejQh2J6UlqXeeQLhGwXDxIfS2cJGaaIDtO2SHwRpVbXxu0JiAg==",
+  "page": "index-1.2.4.html",
+  "guides": {
+    "Complete-Guide.pdf": "f9b2090cad8200f7e2b6a4e46c360cb48d5fd2d148489c8962e0e3b1cbc352ff",
+    "Quick-Guide.pdf": "3a9a2995fec0be85fd13e9bff023c468f8d704ccaac1f25ad50e183f082fc767",
+    "When-Something-Goes-Wrong.pdf": "1f953f93b2810072d0da343d8a31728d4cfe8d1201ac339c419f0e7d6a9aaf33"
+  },
+  "guidesSig": "JE/pbwMi93KbqVEn9eI6YaxtX6P9HzwcVI2ub3BcVE7fnrMA4DX+g9upUtpX95mfBvYUkgrReCFve9ziItsICg=="
 }

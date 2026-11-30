@@ -1412,10 +1412,10 @@ tr.category-row td{ background:var(--surface-2); color:var(--ink-muted); font-si
 #orders-table-wrap .item-name-cell{ min-width:300px; }
 #view-orders table.ledger td.item-name-cell .cell-input{ width:100%; font-weight:500; }
 #view-orders table.ledger td:nth-child(2) .cell-input{ width:68px; font-family:var(--font-mono); font-size:12.5px; }
-#view-orders table.ledger td:nth-child(5) .cell-input{ width:66px; }
-#view-orders table.ledger td:nth-child(6){ white-space:nowrap; }
-#view-orders table.ledger th:nth-child(n+8), #view-orders table.ledger td:nth-child(n+8){ text-align:center; }
-#view-orders table.ledger td:nth-child(11){ text-align:right; }
+#view-orders table.ledger td:nth-child(4) .cell-input{ width:66px; } /* 1.2.4 — columns renumbered: no Supplier column */
+#view-orders table.ledger td:nth-child(5){ white-space:nowrap; }
+#view-orders table.ledger th:nth-child(n+7), #view-orders table.ledger td:nth-child(n+7){ text-align:center; }
+#view-orders table.ledger td:nth-child(10){ text-align:right; }
 tr:focus-within .row-actions{ opacity:1; }
 @media (hover:none){ .row-actions{ opacity:1; } }
 
@@ -1513,10 +1513,9 @@ select.os-unit-select option{ color:var(--ink); background:var(--surface); }
 #view-orders table.ledger{ min-width:980px; }
 #view-orders table.ledger td{ padding-top:6px; padding-bottom:6px; }
 #view-orders table.ledger td:nth-child(2) .cell-input{ width:62px; }
-#view-orders table.ledger td:nth-child(3) .cell-input{ width:84px; font-size:12.5px; }
-#view-orders table.ledger td:nth-child(10){ width:52px !important; }
-#view-orders table.ledger td:nth-child(10) .cell-input{ width:46px; }
-#view-orders table.ledger th:nth-child(8), #view-orders table.ledger th:nth-child(9){ padding-left:4px; padding-right:4px; }
+#view-orders table.ledger td:nth-child(9){ width:52px !important; }
+#view-orders table.ledger td:nth-child(9) .cell-input{ width:46px; }
+#view-orders table.ledger th:nth-child(7), #view-orders table.ledger th:nth-child(8){ padding-left:4px; padding-right:4px; }
 /* supplier headings stay pinned under the column headings while you scroll that supplier */
 #orders-table-wrap tr.supplier-row td{ position:sticky; top:calc(var(--v2-thead-h, 50px) - 1px); z-index:1; box-shadow:0 -10px 0 var(--surface-2); } /* just under the headings (height measured by v2-layout-script) */
 #orders-table-wrap thead th{ z-index:3; }
@@ -1679,6 +1678,14 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
   .recipes-layout .recipe-list{ max-height:300px; overflow-y:auto; }
   .recipes-layout .recipe-list-head{ position:sticky; top:0; z-index:2; background:var(--surface); }
 }
+
+/* ---- 1.2.4: the recipe list scrolls on its own (wide screens), so the open recipe stays where it is ---- */
+@media (min-width: 861px){
+  .recipes-layout > .recipe-list{ position:sticky; top:calc(var(--kl-head-h, 64px) + 12px); max-height:calc(100vh - var(--kl-head-h, 64px) - 24px); overflow-y:auto; }
+  .recipes-layout > .recipe-list .recipe-list-head{ position:sticky; top:0; z-index:2; background:var(--surface); }
+}
+.recipe-sort-wrap{ display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; color:var(--ink-muted); }
+.recipe-sort-wrap select{ flex:1; font-size:12.5px; padding:4px 6px; }
 
 /* ---- 2.0.5: back to Recent orders ---- */
 .ordering-backbar{ flex-basis:100%; margin:0 0 4px; }
@@ -1970,6 +1977,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
           <div class="recipe-list-head">
             <button class="btn primary" id="btn-add-recipe-mi" type="button" style="width:100%">+ New recipe</button>
             <div class="recipe-search" data-rs-kind="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" class="recipe-search-input" placeholder="Search by name or code" autocomplete="off" spellcheck="false" aria-label="Search recipes by name or code"><button type="button" class="recipe-search-x" title="Clear" aria-label="Clear the search" hidden>×</button></div><div class="recipe-search-count" hidden></div>
+            <label class="recipe-sort-wrap">Sort <select class="recipe-sort" data-rs-kind="menuitem" aria-label="Sort the recipes"><option value="new">Newest first</option><option value="code">By code</option><option value="az">A–Z</option></select></label>
           </div>
           <div id="recipe-cards-mi"></div>
         </div>
@@ -2019,6 +2027,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
           <div class="recipe-list-head">
             <button class="btn primary" id="btn-add-recipe" type="button" style="width:100%">+ New recipe</button>
             <div class="recipe-search" data-rs-kind="batch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" class="recipe-search-input" placeholder="Search by name or code" autocomplete="off" spellcheck="false" aria-label="Search recipes by name or code"><button type="button" class="recipe-search-x" title="Clear" aria-label="Clear the search" hidden>×</button></div><div class="recipe-search-count" hidden></div>
+            <label class="recipe-sort-wrap">Sort <select class="recipe-sort" data-rs-kind="batch" aria-label="Sort the recipes"><option value="new">Newest first</option><option value="code">By code</option><option value="az">A–Z</option></select></label>
           </div>
           <div id="recipe-cards"></div>
         </div>
@@ -2120,7 +2129,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
         <button class="btn primary" id="btn-test-use-zip" type="button" style="display:none">Set up from this zip</button>
       </div>
       <div class="hint" id="test-load-hint"></div>
-    </div></div></div></section><section class="set-pane" data-pane="advanced" hidden><header class="set-top"><h3><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>Advanced</h3><p>Only change these if you have been asked to.</p></header><div class="set-body"><div id="settings-advanced-details"><div class="set-grp"><h4>Saving</h4><div class="set-row"><div class="set-l"><b>Slower computer</b><span><b>On</b> for a slower computer or a laptop with 8 GB of memory: while you work, it saves to the ledger at most every 2 minutes, so the computer keeps up. <b>Off</b> for a normal computer: it saves 30 seconds after your last change and checks the ledger straight after.</span></div><div class="set-ctl"><input type="checkbox" class="set-switch" id="settings-save-old-way" aria-label="Slower computer"></div></div></div><div class="set-grp"><h4>Version history</h4><details id="settings-older-history" class="set-more"><summary>Every version</summary><ul class="about-history" id="settings-older-history-list"></ul></details></div><div class="set-grp"><h4>Start again</h4><div class="set-row"><div class="set-l"><b>Reset app data</b><span>Clears every item, recipe, supplier and saved order stored on this computer, and unlinks any spreadsheet — so the app opens completely empty, exactly like a brand-new install, until you link or import a file again. Take a "Back up now" first if you want to keep a copy.</span></div><div class="set-ctl"><button class="btn danger" id="btn-open-reset" type="button">Reset app data…</button></div></div></div></div></div></section>
+    </div></div></div></section><section class="set-pane" data-pane="advanced" hidden><header class="set-top"><h3><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>Advanced</h3><p>Only change these if you have been asked to.</p></header><div class="set-body"><div id="settings-advanced-details"><div class="set-grp"><h4>Saving</h4><div class="set-row"><div class="set-l"><b>Slower computer</b><span><b>On</b> for a slower computer or a laptop with 8 GB of memory: while you work, it saves to the ledger at most every 2 minutes, so the computer keeps up. <b>Off</b> for a normal computer: it saves 30 seconds after your last change and checks the ledger straight after.</span></div><div class="set-ctl"><input type="checkbox" class="set-switch" id="settings-save-old-way" aria-label="Slower computer"></div></div></div><div class="set-grp"><h4>Version history</h4><details id="settings-older-history" class="set-more"><summary>Every version</summary><ul class="about-history" id="settings-older-history-list"></ul></details></div><div class="set-grp" id="settings-cloud-grp" hidden><h4>Online copy</h4><div class="set-row"><div class="set-l"><b>Disconnect from the online copy</b><span id="settings-cloud-note">This computer isn’t signed in to the online copy.</span></div><div class="set-ctl"><button class="btn" id="btn-cloud-disconnect" type="button">Disconnect…</button></div></div></div><div class="set-grp"><h4>Start again</h4><div class="set-row"><div class="set-l"><b>Reset app data</b><span>Clears every item, recipe, supplier and saved order stored on this computer, and unlinks any spreadsheet — so the app opens completely empty, exactly like a brand-new install, until you link or import a file again. Take a "Back up now" first if you want to keep a copy.</span></div><div class="set-ctl"><button class="btn danger" id="btn-open-reset" type="button">Reset app data…</button></div></div></div></div></div></section>
       <div class="set-foot"><button class="btn primary" id="cancel-settings" type="button">Done</button></div>
     </div>
   </div>
@@ -4629,7 +4638,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.3";
+var APP_VERSION = "1.2.4";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4639,6 +4648,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.4", note: "Order Sheet: no Supplier column (each supplier has its own heading); the \u2195 Move box now moves an item to another supplier as well as another sub-heading. Suppliers spelt differently (CHEQUERS_KITCHEN and CHEQUERS.KITCHEN) are now one. Recipes: a Sort choice (newest first, by code, A\u2013Z), and the list scrolls on its own so the recipe you pick stays on screen. Ledger check: a Batch Recipe that is in twice can be tidied, keeping the copy on the Order Sheet. Settings \u203a Advanced: disconnect this computer from the online copy. With the 1.2.4 installer, Help\u2019s guides update themselves with every update, even with no internet." },
   { version: "1.2.3", note: "The guides stay up to date: Help now has Quick Guide, Complete Guide and When Something Goes Wrong marked (newest, online). They open the newest version from the website, so new guides arrive with every update. The guides built into the app are still there for when there\u2019s no internet. On an iPhone or iPad they are in the \u22ee menu." },
   { version: "1.2.2", note: "Fixed: on a laptop the buttons at the top went off the right edge; when they don\u2019t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu." },
   { version: "1.2.1", note: "Ledger check: deleted items, suppliers and recipes are listed (in blue) with who deleted them and when, and can be brought back or deleted for good. Fix the simple ones no longer goes round in circles on repeated sub-headings, and tidies empty repeated ones. Settings has Check for updates, so the iPhone and iPad app can update without being closed." },
@@ -5071,8 +5081,11 @@ function parseSupplierNameNote(rawName){
 function getSupplierByName(name){
   var n = (name||"").trim().toLowerCase();
   if(!n) return null;
-  return state.suppliers.find(function(s){ return (s.name||"").trim().toLowerCase() === n; }) || null;
+  return state.suppliers.find(function(s){ return (s.name||"").trim().toLowerCase() === n; })
+    || state.suppliers.find(function(s){ return supKey(s.name) === supKey(name); }) || null; // 1.2.4 — the same supplier spelt with . or _
 }
+// 1.2.4 — how ordering compares suppliers: the same rule as the ledger (". _ spaces and capitals don't matter")
+function supKey(name){ var t = String(name == null ? "" : name).trim(); if(!t) return ""; return ledgerSupplierKey(t) || t.toLowerCase(); }
 
 // Single source of truth for "does this raw supplier-name string actually
 // mean some other, already-known name" — checked by ensureSupplierRecord,
@@ -5148,6 +5161,19 @@ function repairLedgerStyleSupplierDuplicates(){
   return done.length ? done : null;
 }
 
+// 1.2.4 — per Simon: CHEQUERS_KITCHEN showed in All suppliers as "unmatched" next to CHEQUERS.KITCHEN.
+// Names that differ only by "." "_" spaces or capitals are the same supplier everywhere else (the ledger, the
+// ledger check), so the lists and the Order Sheet now show them as one, under the Suppliers-tab spelling.
+// Items keep the spelling they have: the ledger's records of agreed prices, deletions and the online copy
+// are keyed by it (Codex 1.2.4 review), so nothing about an item's data changes.
+function supplierDisplayName(name){
+  var n = String(name || "").trim() || "Unassigned", k = ledgerSupplierKey(n);
+  if(!k) return n;
+  var recs = state.suppliers || [];
+  for(var i = 0; i < recs.length; i++){ var rn = String(recs[i] && recs[i].name || "").trim(); if(rn && ledgerSupplierKey(rn) === k) return rn; }
+  return n;
+}
+function sameSupplier(a, b){ var x = ledgerSupplierKey(String(a || "").trim() || "Unassigned"), y = ledgerSupplierKey(String(b || "").trim() || "Unassigned"); return x ? x === y : String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase(); }
 function ensureSupplierRecord(name){
   var clean = (name||"").trim();
   if(!clean || clean.toLowerCase()==="unassigned") return null;
@@ -5764,10 +5790,10 @@ function itemOrderLineTotal(item){
 }
 
 function supplierOrderTotal(supplierName){
-  var n = (supplierName||"").trim().toLowerCase();
+  var n = supKey(supplierName);
   return state.items.reduce(function(sum, item){
     if(!item.orderChecked) return sum;
-    if(((item.supplier||"Unassigned").trim().toLowerCase()) !== n) return sum;
+    if((supKey(item.supplier||"Unassigned")) !== n) return sum;
     return sum + itemOrderLineTotal(item);
   }, 0);
 }
@@ -5784,19 +5810,19 @@ function grandOrderTotal(){
 // include it as a same-price-as-last-time estimate, since those are only
 // ever seen inside the app.
 function supplierOrderTotalForDocument(supplierName){
-  var n = (supplierName||"").trim().toLowerCase();
+  var n = supKey(supplierName);
   return state.items.reduce(function(sum, item){
     if(!item.orderChecked || item.priceVaries) return sum;
-    if(((item.supplier||"Unassigned").trim().toLowerCase()) !== n) return sum;
+    if((supKey(item.supplier||"Unassigned")) !== n) return sum;
     return sum + itemOrderLineTotal(item);
   }, 0);
 }
 
 function supplierOrderPriceVariesCount(supplierName){
-  var n = (supplierName||"").trim().toLowerCase();
+  var n = supKey(supplierName);
   return state.items.reduce(function(count, item){
     if(!item.orderChecked || !item.priceVaries) return count;
-    if(((item.supplier||"Unassigned").trim().toLowerCase()) !== n) return count;
+    if((supKey(item.supplier||"Unassigned")) !== n) return count;
     return count+1;
   }, 0);
 }
@@ -5813,11 +5839,11 @@ function suppliersWithOpenOrders(){
 // they're priced on delivery, so a blank/0 QTY is normal for them).
 // supplierName null/undefined = every supplier.
 function zeroQtyOrderItems(supplierName){
-  var key = (supplierName==null) ? null : String(supplierName).trim().toLowerCase();
+  var key = (supplierName==null) ? null : supKey(supplierName);
   return state.items.filter(function(it){
     if(!it.orderChecked || it.priceVaries) return false;
     if(num(it.orderQty,0) > 0) return false;
-    if(key !== null && (it.supplier||"Unassigned").trim().toLowerCase() !== key) return false;
+    if(key !== null && supKey(it.supplier||"Unassigned") !== key) return false;
     return true;
   });
 }
@@ -7133,33 +7159,68 @@ function moveItemToCategory(item, to){
   renderOrders();
   return true;
 }
+// 1.2.4 — per Simon: the Order Sheet has no Supplier column any more, so the Move box also moves an
+// item to another supplier, picked from a list (never typed, so no new misspelt suppliers).
+function moveSupplierChoices(){
+  var seen = {}, out = [];
+  (state.suppliers || []).map(function(x){ return x.name; }).concat(state.items.map(function(it){ return it.supplier; })).forEach(function(n){
+    n = txt(n); var k = ledgerSupplierKey(n);
+    if(!n || !k || seen[k]) return; seen[k] = true; out.push(n);
+  });
+  return out.sort(function(a, b){ return a.localeCompare(b); });
+}
+function subHeadingsOf(supplier){ return supplierSubHeadings({ supplier: supplier }); }
 function openMoveItemModal(item){
   if(guardTabWrite("ordering")) return;
-  var cats = supplierSubHeadings(item).filter(function(c){ return c.toLowerCase() !== txt(item.category).toLowerCase(); });
   var ov = document.getElementById("modal-move-item");
   if(!ov){
     ov = document.createElement("div"); ov.className = "modal-overlay"; ov.id = "modal-move-item";
     document.body.appendChild(ov);
   }
-  ov.innerHTML = '<div class="modal" role="dialog" aria-label="Move to another sub-heading"><h2>Move to another sub-heading</h2>' +
-    '<div class="hint">' + esc(item.name) + ' \u00b7 ' + esc(item.supplier) + ' \u00b7 now under ' + esc(txt(item.category) || "no sub-heading") + '</div>' +
-    (cats.length ? '<select id="move-item-to" style="width:100%;margin:12px 0;font-size:14px;padding:6px">' + cats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join("") + '</select>' +
-      '<div class="hint">The item code, price, par and recipes stay the same. Its row in the ledger moves on the next save. Undo (top bar) puts it back.</div>'
-      : '<p>' + esc(item.supplier) + ' has no other sub-headings in the app.</p>') +
+  var isBatch = !!batchRecipeForItem(item); // a completed batch's item stays with the kitchen
+  var sups = moveSupplierChoices(), curKey = ledgerSupplierKey(item.supplier);
+  ov.innerHTML = '<div class="modal" role="dialog" aria-label="Move item"><h2>Move to another supplier or sub-heading</h2>' +
+    '<div class="hint">' + esc(item.name) + ' \u00b7 now under ' + esc(item.supplier) + ' \u203a ' + esc(txt(item.category) || "no sub-heading") + '</div>' +
+    '<label style="display:block;margin-top:12px;font-weight:600">Supplier</label>' +
+    '<select id="move-item-sup" style="width:100%;margin:4px 0 8px;font-size:14px;padding:6px"' + (isBatch ? ' disabled title="A batch recipe\u2019s item stays under ' + esc(BATCH_SUPPLIER_NAME) + '"' : '') + '>' +
+      sups.map(function(n){ return '<option' + (ledgerSupplierKey(n) === curKey ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select>' +
+    '<label style="display:block;font-weight:600">Sub-heading</label>' +
+    '<select id="move-item-to" style="width:100%;margin:4px 0 10px;font-size:14px;padding:6px"></select>' +
+    '<div class="hint">The item code, price, par and recipes stay the same. Its row in the ledger moves on the next save. Undo (top bar) puts it back.</div>' +
     '<div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" type="button" id="move-item-cancel">Cancel</button>' +
-    (cats.length ? '<button class="btn primary" type="button" id="move-item-go">Move</button>' : '') + '</div></div>';
+    '<button class="btn primary" type="button" id="move-item-go">Move</button></div></div>';
   ov.classList.add("open");
+  var supSel = ov.querySelector("#move-item-sup"), toSel = ov.querySelector("#move-item-to"), go = ov.querySelector("#move-item-go");
+  var fillCats = function(){
+    var same = ledgerSupplierKey(supSel.value) === curKey;
+    var cats = subHeadingsOf(supSel.value).filter(function(c){ return !same || c.toLowerCase() !== txt(item.category).toLowerCase(); });
+    toSel.innerHTML = cats.length ? cats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join("") : '<option value="">' + (same ? "(no other sub-headings)" : "(no sub-heading)") + '</option>';
+    go.disabled = same && !cats.length;
+  };
+  supSel.onchange = fillCats; fillCats();
   ov.querySelector("#move-item-cancel").onclick = function(){ ov.classList.remove("open"); };
-  var go = ov.querySelector("#move-item-go");
   var itemId = item.id;
-  if(go) go.onclick = function(){
-    var to = ov.querySelector("#move-item-to").value;
+  go.onclick = function(){
+    var sup = supSel.value, to = toSel.value;
     ov.classList.remove("open");
     if(guardTabWrite("ordering")) return;
     item = state.items.find(function(i){ return i.id === itemId; }); // the list may have changed while the box was open (Undo, a sync)
     if(!item){ toast("B204", "That item isn't on the Order Sheet any more, so nothing was moved."); return; }
-    if(supplierSubHeadings(item).every(function(c){ return c.toLowerCase() !== to.toLowerCase(); })){ toast("B205", to + " isn't one of this supplier's sub-headings any more, so nothing was moved."); return; }
-    if(moveItemToCategory(item, to)) toast("A004", "\u201c" + item.name + "\u201d moved to " + to + ". The ledger row follows on the next save.");
+    if(ledgerSupplierKey(sup) === ledgerSupplierKey(item.supplier)){
+      if(supplierSubHeadings(item).every(function(c){ return c.toLowerCase() !== to.toLowerCase(); })){ toast("B205", to + " isn't one of this supplier's sub-headings any more, so nothing was moved."); return; }
+      if(moveItemToCategory(item, to)) toast("A004", "\u201c" + item.name + "\u201d moved to " + to + ". The ledger row follows on the next save.");
+      return;
+    }
+    if(batchRecipeForItem(item)) return;
+    var clash = itemCodeClash(sup, item.productCode, item);
+    if(clash){ toast("C408", "Can't move it there: " + codeClashMessage(item.productCode, clash), 7000); return; }
+    // the same as changing the supplier cell used to do, with the sub-heading picked too
+    item.supplier = sup; item.category = to || "";
+    delete item.categoryMovePending; delete item.categoryMoveFrom; delete item.categoryMoveFailed;
+    ensureSupplierRecord(sup);
+    var k = state.items.indexOf(item); if(k >= 0){ state.items.splice(k, 1); insertItemInAlphabeticalPosition(item); }
+    persist(); renderOrders(); if(typeof renderSuppliers === "function") renderSuppliers(); updateTabCounts();
+    toast("A004", "\u201c" + item.name + "\u201d moved to " + sup + (to ? " \u203a " + to : "") + ". The ledger follows on the next save.");
   };
 }
 
@@ -7185,6 +7246,44 @@ function batchRecipeFingerprint(r){
   var item = batchItemFor(r);
   return JSON.stringify({ id: r.id, name: r.name, link: r.completedItemId || null, item: item ? [item.name, item.price, item.unitType] : null, y: r.yield || null,
     ing: (r.ingredients || []).map(function(g){ return [g.itemId || g.customName || "", g.qtyGrams, g.qtyEach]; }), users: item ? batchItemUsers(item, r.id).map(function(x){ return x.id; }) : [] });
+}
+// 1.2.4 — per Simon: a Batch Recipe that is in the app twice (same name, two C-codes; about 40 were doubled
+// on 21 Nov while 1.0.6 kept freezing). One line per extra copy, with "Keep C0092, remove C0132": the copy kept
+// is the one the Order Sheet item belongs to (the item's code is that recipe's code), else the fuller one, else
+// the older code. Only the extra recipe goes; the Order Sheet item is never deleted, and every recipe that used
+// the extra copy's item is pointed at the kept one's. It can be brought back from Deleted, or undone.
+function batchDuplicateIssues(){
+  var out = [], groups = {};
+  (state.recipes || []).forEach(function(r){ if(recipeType(r) !== "menuitem") return; var k = batchBaseName(r.name).trim().toLowerCase(); if(k) (groups[k] = groups[k] || []).push(r); });
+  var codeNum = function(r){ var m = /(\d+)/.exec(String(r.batchCode || "")); return m ? parseInt(m[1], 10) : Infinity; };
+  var score = function(r){ var it = batchItemFor(r); return (it && r.batchCode && txt(it.productCode).toUpperCase() === txt(r.batchCode).toUpperCase() ? 8 : 0) + (it ? 4 : 0) + Math.min(3, (r.ingredients || []).length ? 1 : 0) + (txt(r.notes) ? 1 : 0); };
+  Object.keys(groups).forEach(function(k){
+    var g = groups[k]; if(g.length < 2) return;
+    var keep = g.slice().sort(function(a, b){ return score(b) - score(a) || codeNum(a) - codeNum(b); })[0];
+    g.forEach(function(r){
+      if(r === keep) return;
+      var nm = batchBaseName(r.name), kc = keep.batchCode || "the other copy", rc = r.batchCode || "this copy";
+      out.push({ id: "dup-recipe-" + r.id, group: "Recipes", local: true,
+        title: "\u201c" + nm + "\u201d is in twice (" + kc + " and " + rc + ")",
+        detail: "Both copies are Batch Recipes with the same name. " + kc + " is the one on the Order Sheet" + (batchItemFor(keep) ? " (" + batchItemFor(keep).name + ")" : "") + ", so " + rc + " is the extra copy.",
+        fix: { choices: (dropDuplicateSafe(r, keep) ? [
+          { label: "Keep " + kc + ", remove " + rc, local: { kind: "dropDuplicate", recipeId: r.id, keepId: keep.id },
+            explain: "Removes the extra copy " + rc + " of \u201c" + nm + "\u201d. " + kc + " stays, with its Order Sheet item. No item is changed or deleted. Undo (top bar) puts it back.",
+            fp: batchRecipeFingerprint(r) + "|" + batchRecipeFingerprint(keep) } ] : []).concat([
+          { label: "Open " + rc, open: { type: "menuitem", recipeId: r.id } } ]) } });
+    });
+  });
+  return out;
+}
+// only offered when the extra copy has no Order Sheet item of its own (none, or the same one as the kept copy),
+// so no item, ingredient link or other recipe's link ever changes (Codex 1.2.4 review)
+function dropDuplicateSafe(r, keepR){ return !r.completedItemId || r.completedItemId === keepR.completedItemId; }
+function dropDuplicateRecipe(r, keepR){ // the extra copy goes; no redraw here (a whole row is done in one go)
+  if(!dropDuplicateSafe(r, keepR)) return false;
+  state.recipes = state.recipes.filter(function(x){ return x.id !== r.id; });
+  deletedRemember("recipes", r); // never a name tombstone: the kept copy has the same name
+  if(activeIdGet("menuitem") === r.id) activeIdSet("menuitem", keepR.id);
+  return true;
 }
 function batchHealthIssues(){
   var out = [];
@@ -7228,7 +7327,7 @@ function moveHealthIssues(){ // V6.0.7 — sub-heading moves the ledger couldn't
       ] } };
   });
 }
-function healthAllIssues(){ return health.issues.concat(typeof batchHealthIssues === "function" ? batchHealthIssues() : [], typeof moveHealthIssues === "function" ? moveHealthIssues() : [], typeof deletedHealthIssues === "function" ? deletedHealthIssues() : []); }
+function healthAllIssues(){ return health.issues.concat(typeof batchHealthIssues === "function" ? batchHealthIssues() : [], typeof batchDuplicateIssues === "function" ? batchDuplicateIssues() : [], typeof moveHealthIssues === "function" ? moveHealthIssues() : [], typeof deletedHealthIssues === "function" ? deletedHealthIssues() : []); }
 // 1.2.1 — things deleted in the app (or on another computer or device) that aren't on the ledger's Order Sheet:
 // each with who deleted it and when, "Bring it back" and "Delete for good". The ones still in the ledger come from the check.
 function deletedHealthIssues(){
@@ -7271,6 +7370,23 @@ function healthRunDeletedFix(target){ // 1.2.1 — Bring it back / Delete for go
 }
 function healthRunLocalFix(target){
   if(target.ids.length && target.ids[0].indexOf("gone-") === 0){ healthFix.confirm = null; healthRunDeletedFix(target); return; } // 1.2.1
+  if(target.ids.length > 1 && target.ids[0].indexOf("dup-recipe-") === 0){ // 1.2.4 — every extra copy in the row, then one redraw
+    healthFix.confirm = null;
+    if(guardTabWrite("menuitem")){ renderHealthPanel(); return; }
+    var byId = {}; batchDuplicateIssues().forEach(function(i){ byId[i.id] = i; });
+    var gone = 0, skipped = 0;
+    target.ids.forEach(function(id){
+      var i2 = byId[id], c2 = target.choices && target.choices[id] != null ? target.choices[id] : target.choice;
+      var f2 = i2 && i2.fix && i2.fix.choices ? i2.fix.choices[c2] : null;
+      if(!f2 || !f2.local || f2.local.kind !== "dropDuplicate" || (target.expect && target.expect[id] != null && target.expect[id] !== healthFixSig(f2))){ skipped++; return; }
+      var r2 = state.recipes.filter(function(x){ return x.id === f2.local.recipeId; })[0], k2 = state.recipes.filter(function(x){ return x.id === f2.local.keepId; })[0];
+      if(!r2 || !k2){ skipped++; return; }
+      if(dropDuplicateRecipe(r2, k2)) gone++; else skipped++;
+    });
+    if(gone){ persist(); renderAll(); refreshRecipePanel("menuitem"); }
+    healthFix.message = { bad: !gone, text: gone ? "Done: " + gone + " extra cop" + (gone === 1 ? "y" : "ies") + " removed; the copy on the Order Sheet stays for each. Undo (top bar) puts them back." + (skipped ? " " + skipped + " changed since you confirmed, so they were left." : "") : "Nothing was changed: they changed since you confirmed. Please look again." };
+    renderHealthUI(); renderHealthPanel(); return;
+  }
   var iss = healthAllIssues().filter(function(i){ return i.id === target.ids[0]; })[0];
   var f = iss && iss.fix && iss.fix.choices ? iss.fix.choices[target.choice] : null;
   healthFix.confirm = null;
@@ -7300,6 +7416,12 @@ function healthRunLocalFix(target){
   if(f.local.kind === "complete"){
     completeBatchRecipe(r);
     healthFix.message = batchItemFor(r) ? { text: "Done: \u201c" + nm + "\u201d is on the Order Sheet under " + BATCH_SUPPLIER_NAME + ". Undo (top bar) takes it off again." } : { bad: true, text: "\u201c" + nm + "\u201d couldn't be added; see the message at the bottom of the window." };
+  } else if(f.local.kind === "dropDuplicate"){ // 1.2.4
+    var keepR = (state.recipes || []).filter(function(x){ return x.id === f.local.keepId; })[0];
+    if(!keepR){ healthFix.message = { text: "The copy to keep isn\u2019t there any more, so nothing was changed." }; renderHealthUI(); renderHealthPanel(); return; }
+    if(!dropDuplicateRecipe(r, keepR)){ healthFix.message = { text: "That copy has its own Order Sheet item, so it wasn\u2019t removed. Open it to sort it out by hand." }; renderHealthUI(); renderHealthPanel(); return; }
+    persist(); renderAll(); refreshRecipePanel("menuitem");
+    healthFix.message = { text: "Done: the extra copy " + (r.batchCode || "") + " of \u201c" + nm + "\u201d was removed; " + (keepR.batchCode || "the other copy") + " stays. Undo (top bar) puts it back." };
   } else if(f.local.kind === "deleteRecipe"){
     var item = batchItemFor(r);
     if(item) deleteBatchItem(item);
@@ -7696,7 +7818,7 @@ function sortSupplierRecords(recs, alphaOnly){
 // since they sit straight under the supplier heading), then item name A–Z.
 function sortItemsForDisplay(items, alphaOnly){
   return items.map(function(it, i){ return { it:it, i:i }; }).sort(function(x, y){
-    var s = compareSuppliers(x.it.supplier || "Unassigned", y.it.supplier || "Unassigned", alphaOnly);
+    var s = compareSuppliers(supplierDisplayName(x.it.supplier), supplierDisplayName(y.it.supplier), alphaOnly); // 1.2.4 — spellings of one supplier together
     if(s) return s;
     var cx = (x.it.category||"").trim(), cy = (y.it.category||"").trim();
     if(!cx !== !cy) return cx ? 1 : -1;
@@ -7710,8 +7832,8 @@ function groupItems(items){
   var groups = [];
   var bySupplier = Object.create(null); // no inherited keys ("constructor" etc.)
   sortItemsForDisplay(items).forEach(function(item){
-    var sKey = item.supplier || "Unassigned";
-    if(!bySupplier[sKey]){ bySupplier[sKey] = { supplier:sKey, categories:Object.create(null), order:[] }; groups.push(bySupplier[sKey]); }
+    var sName = supplierDisplayName(item.supplier), sKey = ledgerSupplierKey(sName) || sName; // 1.2.4 — one heading, the Suppliers-tab spelling
+    if(!bySupplier[sKey]){ bySupplier[sKey] = { supplier:sName, categories:Object.create(null), order:[] }; groups.push(bySupplier[sKey]); }
     var cKey = item.category || "";
     if(!bySupplier[sKey].categories[cKey]){ bySupplier[sKey].categories[cKey] = []; bySupplier[sKey].order.push(cKey); }
     bySupplier[sKey].categories[cKey].push(item);
@@ -7738,7 +7860,7 @@ function missingPriceBySupplier(){
 function itemsTrackedCard(){
   var f = ordersSupplierFilter;
   if(!f) return { label:"Items tracked", value: state.items.length };
-  var mine = state.items.filter(function(i){ return (i.supplier || "Unassigned") === f; });
+  var mine = state.items.filter(function(i){ return sameSupplier(i.supplier || "Unassigned", f); }); // 1.2.4
   var heads = {};
   mine.forEach(function(i){ var c = String(i.category || "").trim(); if(c) heads[c.toLowerCase()] = true; });
   var nh = Object.keys(heads).length;
@@ -7746,7 +7868,7 @@ function itemsTrackedCard(){
     extra: '<div class="summary-supplier-line"><b>' + esc(f) + '</b> \u00b7 ' + nh + ' sub-heading' + (nh === 1 ? '' : 's') + ' \u00b7 ' + mine.length + ' item' + (mine.length === 1 ? '' : 's') + '</div>' };
 }
 function renderOrdersSummary(){
-  var suppliers = new Set(state.items.map(function(i){ return i.supplier || "Unassigned"; }));
+  var suppliers = new Set(state.items.map(function(i){ return supKey(i.supplier || "Unassigned"); })); // 1.2.4 — one per supplier, whatever the spelling
   var weeklySpend = state.items.reduce(function(s,i){ return s + itemWeeklySpend(i); }, 0);
   var missingBySupplier = missingPriceBySupplier();
   var missingPrice = missingBySupplier.reduce(function(s,m){ return s + m.count; }, 0);
@@ -7785,7 +7907,10 @@ function jumpToSupplierMissingPrice(supplierName){
   setOrdersTickedOnly(false); // 2.0.3 — the item it jumps to may not be ticked
   ordersSupplierFilter = supplierName;
   var filterSel = document.getElementById("orders-supplier-filter");
-  if(filterSel) filterSel.value = supplierName;
+  if(filterSel){ // 1.2.4 — the list shows one spelling per supplier: pick that one
+    var opt = [].filter.call(filterSel.options, function(o){ return o.value && sameSupplier(o.value, supplierName); })[0];
+    filterSel.value = opt ? opt.value : supplierName;
+  }
   ordersSearch = "";
   var searchInput = document.getElementById("orders-search");
   if(searchInput) searchInput.value = "";
@@ -7816,7 +7941,7 @@ function renderOrderGenerationPanel(){
   if(!selectedOrderSupplier){ panel.innerHTML = ""; return; }
 
   var openNames = suppliersWithOpenOrders();
-  var hasOpenOrder = openNames.some(function(n){ return n.trim().toLowerCase() === selectedOrderSupplier.trim().toLowerCase(); });
+  var hasOpenOrder = openNames.some(function(n){ return supKey(n) === supKey(selectedOrderSupplier); });
 
   var missing = itemsMissingSupplierForOrder();
   var warningHtml = "";
@@ -7838,7 +7963,7 @@ function renderOrderGenerationPanel(){
   var locked = isTabLocked("ordering");
 
   // 2.0.2 — a card for the order being built: what's in it (the same ticked items the running total counts), then the buttons
-  var orderItems = state.items.filter(function(item){ return item.orderChecked && ((item.supplier||"Unassigned").trim().toLowerCase()) === selectedOrderSupplier.trim().toLowerCase(); });
+  var orderItems = state.items.filter(function(item){ return item.orderChecked && (supKey(item.supplier||"Unassigned")) === supKey(selectedOrderSupplier); });
   var itemRows = orderItems.map(function(item){
     var qty = num(item.orderQty, 0);
     var warnQty = !(qty > 0) && !item.priceVaries; // a price-varies item with no quantity is normal (same rule as zeroQtyOrderItems)
@@ -7881,7 +8006,7 @@ function allOrderingSupplierNames(){
   // V5.7.11 — one pill per supplier however it's capitalised ("SAVONA" on
   // items, "Savona" on the Suppliers tab); the Suppliers tab spelling wins.
   var names = Object.create(null); // no inherited keys ("constructor" etc.)
-  function add(n){ n = (n||"").trim(); if(n && !names[n.toLowerCase()]) names[n.toLowerCase()] = n; }
+  function add(n){ n = (n||"").trim(); var k = n && supKey(n); if(k && !names[k]) names[k] = n; } // 1.2.4 — also CHEQUERS_KITCHEN = CHEQUERS.KITCHEN
   state.suppliers.forEach(function(s){ add(s.name); });
   suppliersWithOpenOrders().forEach(add);
   state.orders.forEach(function(o){ add(o.supplier); });
@@ -7889,8 +8014,8 @@ function allOrderingSupplierNames(){
 }
 
 function orderHistoryCountFor(name){
-  var n = (name||"").trim().toLowerCase();
-  return state.orders.filter(function(o){ return (o.supplier||"").trim().toLowerCase()===n; }).length;
+  var n = supKey(name);
+  return state.orders.filter(function(o){ return supKey(o.supplier)===n; }).length;
 }
 
 function renderOrderingSection(){
@@ -7929,7 +8054,7 @@ function renderOrderingSection(){
   // that's a different list keyed off supplier RECORDS rather than items).
   var pendingOrderNames = {};
   state.items.forEach(function(it){
-    if(it.orderChecked) pendingOrderNames[(it.supplier||"Unassigned").trim().toLowerCase()] = true;
+    if(it.orderChecked) pendingOrderNames[supKey(it.supplier||"Unassigned")] = true;
   });
   // 2.0.5 — once a supplier is picked, a way back to the first page (Recent orders, all suppliers)
   var backBar = selectedOrderSupplier
@@ -7937,7 +8062,7 @@ function renderOrderingSection(){
     : '';
   tabsWrap.innerHTML = backBar + names.map(function(n){
     var c = orderHistoryCountFor(n);
-    var pending = !!pendingOrderNames[n.trim().toLowerCase()];
+    var pending = !!pendingOrderNames[supKey(n)];
     var cls = "ordering-subtab" + (n===selectedOrderSupplier?" active":"") + (pending?" pending-order":"");
     return '<button type="button" class="'+cls+'" data-supplier="'+esc(n)+'"'+(pending?' title="Has an order ticked and ready to place"':'')+'>'+esc(n)+(c?' <span class="n">('+c+')</span>':"")+'</button>';
   }).join("");
@@ -8101,14 +8226,14 @@ function orderItemsSignature(items){
 }
 function recordOrderEntry(supplierName){
   var rec = getSupplierByName(supplierName);
-  var n = (supplierName||"").trim().toLowerCase();
-  var items = state.items.filter(function(i){ return i.orderChecked && ((i.supplier||"Unassigned").trim().toLowerCase() === n); })
+  var n = supKey(supplierName);
+  var items = state.items.filter(function(i){ return i.orderChecked && (supKey(i.supplier||"Unassigned") === n); })
     .map(function(i){
       var qty = num(i.orderQty, 0);
       return { name: i.name||"", qty: qty, price: num(i.price,0), lineTotal: itemOrderLineTotal(i), priceVaries: !!i.priceVaries };
     });
   if(!items.length) return;
-  var lastForSupplier = state.orders.filter(function(o){ return (o.supplier||"").trim().toLowerCase()===n; })
+  var lastForSupplier = state.orders.filter(function(o){ return supKey(o.supplier)===n; })
     .slice().sort(function(a,b){ return new Date(b.date) - new Date(a.date); })[0];
   if(lastForSupplier && orderItemsSignature(lastForSupplier.items||[]) === orderItemsSignature(items)){
     toast("B206", "Same as the last order already saved for " + supplierName + " — not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.");
@@ -8135,8 +8260,8 @@ function recordOrderEntry(supplierName){
 }
 
 function renderOrderHistoryForSupplier(supplierName){
-  var n = (supplierName||"").trim().toLowerCase();
-  var entries = state.orders.filter(function(o){ return (o.supplier||"").trim().toLowerCase()===n; })
+  var n = supKey(supplierName);
+  var entries = state.orders.filter(function(o){ return supKey(o.supplier)===n; })
     .slice().sort(function(a,b){ return new Date(b.date) - new Date(a.date); });
   var head = '<div class="order-history-head"><h3>Past orders — '+esc(supplierName)+'</h3><span class="hint">'+entries.length+' saved</span></div>';
   if(!entries.length){
@@ -8321,14 +8446,14 @@ document.getElementById("ordering-content").addEventListener("click", function(e
 function reorderPastOrder(orderId){
   var order = state.orders.find(function(o){ return o.id===orderId; });
   if(!order) return;
-  var supplierKey = (order.supplier||"").trim().toLowerCase();
+  var supplierKey = supKey(order.supplier);
   var loaded = [], missing = [];
   (order.items||[]).forEach(function(oi){
     var wantName = (oi.name||"").trim().toLowerCase();
     if(!wantName) return;
     var match = state.items.find(function(it){
       return (it.name||"").trim().toLowerCase() === wantName &&
-        (it.supplier||"Unassigned").trim().toLowerCase() === supplierKey;
+        supKey(it.supplier||"Unassigned") === supplierKey;
     });
     if(match){
       match.orderChecked = true;
@@ -8448,11 +8573,11 @@ function parseOrderHistorySheet(ws){
 // but by calendar day (not exact time) since a recovered order only
 // ever has a date, never a time — the sheet never stored one.
 function orderExistsAlready(supplierName, dateObj, items){
-  var n = (supplierName||"").trim().toLowerCase();
+  var n = supKey(supplierName);
   var dayKey = dateObj.toISOString().slice(0,10);
   var sig = orderItemsSignature(items);
   return state.orders.some(function(o){
-    if((o.supplier||"").trim().toLowerCase() !== n) return false;
+    if(supKey(o.supplier) !== n) return false;
     if(new Date(o.date).toISOString().slice(0,10) !== dayKey) return false;
     return orderItemsSignature(o.items||[]) === sig;
   });
@@ -8587,12 +8712,18 @@ document.getElementById("apply-import-order-history").addEventListener("click", 
 function populateSupplierFilter(){
   var sel = document.getElementById("orders-supplier-filter");
   var current = sel.value;
-  var matched = sortSupplierNames(state.suppliers.map(function(s){ return (s.name||"").trim(); }).filter(Boolean));
+  var seenRec = {}; // 1.2.4 — two Suppliers-tab records spelt the same way but for . or _ show once
+  var matched = sortSupplierNames(state.suppliers.map(function(s){ return (s.name||"").trim(); }).filter(function(n){ var k = n && (ledgerSupplierKey(n) || n.toLowerCase()); if(!k || seenRec[k]) return false; seenRec[k] = true; return true; }));
   var knownLower = {};
-  matched.forEach(function(n){ knownLower[n.toLowerCase()] = true; });
+  matched.forEach(function(n){ knownLower[ledgerSupplierKey(n) || n.toLowerCase()] = true; }); // 1.2.4 — CHEQUERS_KITCHEN is CHEQUERS.KITCHEN
   var itemSupplierTexts = Array.from(new Set(state.items.map(function(i){ return (i.supplier || "Unassigned").trim(); })));
   var hasUnassigned = itemSupplierTexts.some(function(n){ return n.toLowerCase()==="unassigned"; });
-  var unmatched = sortSupplierNames(itemSupplierTexts.filter(function(n){ return n && n.toLowerCase()!=="unassigned" && !knownLower[n.toLowerCase()]; }));
+  var seenUnmatched = {};
+  var unmatched = sortSupplierNames(itemSupplierTexts.filter(function(n){
+    var k = ledgerSupplierKey(n) || n.toLowerCase();
+    if(!n || n.toLowerCase()==="unassigned" || knownLower[k] || seenUnmatched[k]) return false;
+    seenUnmatched[k] = true; return true;
+  }));
 
   var html = '<option value="">All suppliers</option>' +
     matched.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join("");
@@ -8626,10 +8757,10 @@ function populateSupplierFilter(){
 // typed under a supplier that already has "Beef" reuses "Beef" rather
 // than quietly creating a second, differently-spelled category.
 function categoriesForSupplier(supplierName){
-  var n = (supplierName||"Unassigned").trim().toLowerCase() || "unassigned";
+  var n = supKey(supplierName||"Unassigned");
   var seen = {}; // lowercase key -> first-seen original casing
   state.items.forEach(function(i){
-    if(((i.supplier||"Unassigned").trim().toLowerCase()) !== n) return;
+    if((supKey(i.supplier||"Unassigned")) !== n) return;
     var c = (i.category||"").trim();
     if(!c) return;
     var key = c.toLowerCase();
@@ -8689,7 +8820,7 @@ function renderOrders(){
     var matchesSearch = haystackMatchesQuery(i.name, ordersSearch) || haystackMatchesQuery(i.supplier, ordersSearch) || haystackMatchesQuery(i.category, ordersSearch) || codeMatchesQuery(i.productCode, ordersSearch);
     // V5.7.11 — ignores capitals/spaces, like the rest of the app's supplier
     // matching: items saved as "SAVONA" now show under a "Savona" record.
-    var matchesSupplier = !ordersSupplierFilter || (i.supplier||"Unassigned").trim().toLowerCase() === ordersSupplierFilter.trim().toLowerCase();
+    var matchesSupplier = !ordersSupplierFilter || sameSupplier(i.supplier || "Unassigned", ordersSupplierFilter); // 1.2.4 — every spelling
     return matchesSearch && matchesSupplier && (!ordersTickedOnly || i.orderChecked); // 2.0.3 — "Ticked only"
   });
 
@@ -8712,9 +8843,9 @@ function renderOrders(){
   // any figures already saved are untouched, just no longer shown — easy to
   // bring back later if it turns out to be wanted after all. totalCols
   // dropped from 13 to 12 to match one fewer column.
-  var totalCols = 12; // V6.0.3 — Price varies and Order have their own columns again
+  var totalCols = 11; // V6.0.3 — Price varies and Order have their own columns again; 1.2.4 — no Supplier column
   var html = '<table class="ledger"><thead><tr>' +
-    '<th style="min-width:220px">Item</th><th>Code</th><th style="min-width:90px">Supplier</th><th>Priced by</th><th style="text-align:right">Price £</th>' +
+    '<th style="min-width:220px">Item</th><th>Code</th><th>Priced by</th><th style="text-align:right">Price £</th>' +
     '<th style="text-align:right" class="th-wrap">Pack /<br>Size</th><th style="text-align:right">Cost</th>' +
     // V6.0.3 — per the user: Price varies, Order and Qty side by side again (V6.0.2 stacked them); the heading "Price varies" sits on two lines to keep the column narrow
     '<th style="text-align:center" class="th-wrap" title="Tick when this item\'s actual price varies order to order (e.g. ordered by each, invoiced by weight) — the order sent to the supplier will say “Price to be determined” for it instead of a fixed price">Price<br>varies</th>' +
@@ -8773,7 +8904,7 @@ function renderItemRow(item){
   return '<tr data-item-id="'+item.id+'" class="'+(item.priceVaries?"price-varies-row":"")+'">' +
     '<td class="item-name-cell"><input class="cell-input" data-field="name" value="'+esc(item.name)+'" title="'+esc(item.name)+'"></td>' +
     '<td style="width:78px"><input class="cell-input" data-field="productCode" value="'+esc(item.productCode||"")+'"'+(batchRecipeForItem(item) ? ' readonly title="The batch recipe\'s own code"' : '')+'></td>' +
-    '<td style="width:96px"><input class="cell-input" data-field="supplier" list="supplier-list" value="'+esc(item.supplier||"")+'"></td>' +
+    // 1.2.4 — per Simon: no Supplier column (each supplier has its own heading row); an item moves supplier in the ↕ Move box
     '<td>' +
       // 2.0.0 — one-line drop-down instead of the 2 x 2 buttons (same four choices, same saving: see the "change" handler)
       '<select class="os-unit-select '+disp.cls+'" data-field="unitType" title="Priced by">' +
@@ -8794,7 +8925,7 @@ function renderItemRow(item){
     '<td style="text-align:center"><input type="checkbox" class="order-checkbox" data-field="orderChecked" title="Include this item in this week\'s order" '+(item.orderChecked?"checked":"")+'></td>' +
     '<td style="width:60px"><input class="cell-input num-in" data-field="orderQty" type="number" step="0.01" min="0" placeholder="0" title="Whole packs, or a partial amount like 0.5" value="'+(item.orderQty==null?"":item.orderQty)+'"></td>' +
     '<td style="text-align:right;min-width:80px" class="num order-line-total">'+ (itemOrderLineTotal(item)>0 ? money(itemOrderLineTotal(item)) : '<span class="hint">—</span>') +'</td>' +
-    '<td><div class="row-actions"><button class="icon-btn" data-action="move-item" title="Move to another sub-heading of this supplier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button><button class="icon-btn" data-action="delete-item" title="Delete item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>' +
+    '<td><div class="row-actions"><button class="icon-btn" data-action="move-item" title="Move to another supplier or sub-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button><button class="icon-btn" data-action="delete-item" title="Delete item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>' +
     '</tr>';
 }
 
@@ -9145,9 +9276,26 @@ function editorSlotElId(kind){ return kind==="menuitem" ? "recipe-editor-slot-mi
 function activeIdGet(kind){ return kind==="menuitem" ? activeMenuItemId : activeRecipeId; }
 function activeIdSet(kind, id){ if(kind==="menuitem") activeMenuItemId = id; else activeRecipeId = id; }
 
+// 1.2.4 — per Simon: the recipe list can be sorted by when each recipe was made (newest first), by its
+// code (C0067 up, or M0010 up) or A–Z. The choice is kept per tab on this computer. "When it was made"
+// is the order the recipes were added in, which is the order the app keeps them.
+var RECIPE_SORT_KEY = "kl-recipe-sort-v1";
+function recipeSortOf(kind){ try{ var o = JSON.parse(localStorage.getItem(RECIPE_SORT_KEY) || "{}"); return /^(new|code|az)$/.test(o[kind]) ? o[kind] : "new"; }catch(e){ return "new"; } }
+function recipeSortSet(kind, v){ try{ var o = JSON.parse(localStorage.getItem(RECIPE_SORT_KEY) || "{}"); o[kind] = v; localStorage.setItem(RECIPE_SORT_KEY, JSON.stringify(o)); }catch(e){} }
+function sortRecipesForList(list, kind){
+  var how = recipeSortOf(kind), pos = {};
+  state.recipes.forEach(function(r, i){ pos[r.id] = i; });
+  var codeNum = function(r){ var m = /(\d+)/.exec(String(r.batchCode || "")); return m ? parseInt(m[1], 10) : Infinity; };
+  var name = function(r){ return String(r.name || "").trim().toLowerCase(); };
+  return list.slice().sort(function(a, b){
+    if(how === "az") return name(a).localeCompare(name(b)) || pos[a.id] - pos[b.id];
+    if(how === "code") return codeNum(a) - codeNum(b) || name(a).localeCompare(name(b));
+    return pos[b.id] - pos[a.id]; // newest first
+  });
+}
 function renderRecipeCards(kind){
   var wrap = document.getElementById(cardsElId(kind));
-  var recipes = state.recipes.filter(function(r){ return recipeType(r) === kind; });
+  var recipes = sortRecipesForList(state.recipes.filter(function(r){ return recipeType(r) === kind; }), kind); // 1.2.4
   if(recipes.length === 0){
     wrap.innerHTML = kind==="menuitem" ?
       '<div class="empty-state" style="padding:28px 14px"><h3 style="font-size:14px">No menu item recipes yet</h3><p style="font-size:12.5px">Add one to start costing it.</p></div>' :
@@ -9651,13 +9799,25 @@ function refreshRecipePanel(kind){
   updateTabCounts();
 }
 
+// 1.2.4 — picking a recipe always shows it from its top, even when the page was scrolled down
+function showRecipeEditorTop(kind){
+  var slot = document.getElementById(kind === "menuitem" ? "recipe-editor-slot-mi" : "recipe-editor-slot"); if(!slot) return;
+  var headH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kl-head-h")) || 64;
+  var top = slot.getBoundingClientRect().top;
+  if(top < headH || top > window.innerHeight - 80) window.scrollTo({ top: Math.max(0, window.pageYOffset + top - headH - 12) });
+}
 document.getElementById("recipe-cards").addEventListener("click", function(e){
   var card = e.target.closest(".recipe-card");
-  if(card){ activeIdSet("batch", card.dataset.recipeId); refreshRecipePanel("batch"); }
+  if(card){ activeIdSet("batch", card.dataset.recipeId); refreshRecipePanel("batch"); showRecipeEditorTop("batch"); }
 });
 document.getElementById("recipe-cards-mi").addEventListener("click", function(e){
   var card = e.target.closest(".recipe-card");
-  if(card){ activeIdSet("menuitem", card.dataset.recipeId); refreshRecipePanel("menuitem"); }
+  if(card){ activeIdSet("menuitem", card.dataset.recipeId); refreshRecipePanel("menuitem"); showRecipeEditorTop("menuitem"); }
+});
+[].forEach.call(document.querySelectorAll("select.recipe-sort"), function(sel){
+  var kind = sel.getAttribute("data-rs-kind");
+  sel.value = recipeSortOf(kind);
+  sel.addEventListener("change", function(){ recipeSortSet(kind, sel.value); renderRecipeCards(kind); });
 });
 document.getElementById("btn-add-recipe").addEventListener("click", function(){
   if(guardTabWrite("recipes")) return;
@@ -13581,6 +13741,7 @@ var NEWEST_GUIDES = [
 ];
 var GUIDE_SITES = { chequers: "https://chequers-app.pages.dev/guides/" }; // the desktop app's own website, by client
 function newestGuidesBase(){
+  if(window.klBrand && window.klBrand.guidesKept) return ""; // 1.2.4 — this app keeps the newest guides itself, so Help's own guides are current: no online links
   if(isTrainingGuideDesktopAvailable()){ var k = String((BRAND && BRAND.client) || "").trim().toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDE_SITES, k) ? GUIDE_SITES[k] : ""; }
   return /^https?:$/.test(location.protocol) ? location.origin + "/guides/" : ""; // the web app is on that website
 }
@@ -19675,7 +19836,7 @@ function openExcelDropdownModal(supplierRecord){
   eddCurrentPlan = null;
   var body = document.getElementById("excel-dropdown-body");
   var confirmBtn = document.getElementById("confirm-excel-dropdown");
-  var count = state.items.filter(function(i){ return (i.supplier||"").trim().toLowerCase() === (supplierRecord.name||"").trim().toLowerCase(); }).length;
+  var count = state.items.filter(function(i){ return sameSupplier(i.supplier, supplierRecord.name); }).length; // 1.2.4
   confirmBtn.style.display = "";
   if(!isDesktopSyncAvailable() || !syncState.linkedPath || !window.desktopHealth){
     body.innerHTML = '<div class="import-report"><div class="row"><span>' + esc(eddReasonMessage("no-file")) + '</span></div></div>';
@@ -19844,8 +20005,8 @@ function docxCoreProps(title){
 function buildSupplierOrderDocxBuffer(supplierName){
   if(typeof JSZip === "undefined") return Promise.reject(new Error("Zip library failed to load"));
   var rec = getSupplierByName(supplierName);
-  var n = (supplierName||"").trim().toLowerCase();
-  var items = state.items.filter(function(i){ return i.orderChecked && ((i.supplier||"Unassigned").trim().toLowerCase() === n); });
+  var n = supKey(supplierName);
+  var items = state.items.filter(function(i){ return i.orderChecked && (supKey(i.supplier||"Unassigned") === n); });
   var zip = new JSZip();
   zip.file("[Content_Types].xml", DOCX_CONTENT_TYPES);
   zip.file("_rels/.rels", DOCX_RELS_ROOT);
@@ -20051,11 +20212,11 @@ function resolveSendMode(s){
 // weeklyQty or order history. Returns how many items were reset.
 function clearTicksForSuppliers(names){
   var keys = {};
-  names.forEach(function(n){ keys[(n||"").trim().toLowerCase()] = true; });
+  names.forEach(function(n){ keys[supKey(n)] = true; });
   var count = 0;
   state.items.forEach(function(it){
     if(!(it.orderChecked || it.priceVaries || num(it.orderQty,0) > 0)) return;
-    if(!keys[(it.supplier||"Unassigned").trim().toLowerCase()]) return;
+    if(!keys[supKey(it.supplier||"Unassigned")]) return;
     cancelZeroQtyCheck(it.id);
     it.orderChecked = false;
     it.orderQty = null;
@@ -20075,7 +20236,7 @@ function askClearTicksAfterSend(names, how){
   if(!names.length) return;
   if(!state.items.some(function(it){
     return (it.orderChecked || it.priceVaries || num(it.orderQty,0) > 0) &&
-      names.some(function(n){ return (it.supplier||"Unassigned").trim().toLowerCase() === n.trim().toLowerCase(); });
+      names.some(function(n){ return supKey(it.supplier||"Unassigned") === supKey(n); });
   })) return;
   clearAfterSendNames = names;
   document.getElementById("clear-after-send-title").textContent = how === "email" ? "Email sent?" : "Order sent?";
@@ -20607,6 +20768,20 @@ var webReleaseReloading = false;
 if(!window.desktopApp && "serviceWorker" in navigator && navigator.serviceWorker.controller){
   navigator.serviceWorker.addEventListener("controllerchange", function(){ if(webReleaseReloading) return; webReleaseReloading = true; try{ persist(); }catch(e){} location.reload(); });
 }
+// 1.2.4 — per Simon: Settings › Advanced › Online copy: see which account this computer shares with, and
+// disconnect it. Disconnecting signs this computer out of the online copy only: nothing is deleted, here or
+// online, and the ledger works as before. Signing in again (☁ Online copy at the top) picks up where it was.
+function settingsCloudRow(){
+  var grp = document.getElementById("settings-cloud-grp"), note = document.getElementById("settings-cloud-note"), btn = document.getElementById("btn-cloud-disconnect");
+  if(!grp || !note || !btn) return;
+  if(!window.klCloud){ grp.hidden = true; return; } // this copy of the app has no online copy
+  grp.hidden = false;
+  var st = {}; try{ st = window.klCloud.status() || {}; }catch(e){}
+  btn.disabled = !st.signedIn;
+  note.textContent = st.signedIn
+    ? "This computer shares its items, suppliers, recipes and orders with the iPads and web app" + (st.email ? ", signed in as " + st.email : "") + ". Disconnecting stops that on this computer only. Nothing is deleted, here or online."
+    : "This computer isn\u2019t signed in to the online copy. Sign in with \u2601 Online copy at the top.";
+}
 function showSettingsPane(name){
   var modal = document.getElementById("modal-settings");
   var found = false;
@@ -20614,6 +20789,7 @@ function showSettingsPane(name){
   if(!found) return showSettingsPane("general");
   modal.querySelectorAll(".set-nav-btn").forEach(function(b){ var on = b.getAttribute("data-pane") === name; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
   settingsPane = name;
+  if(name === "advanced") settingsCloudRow(); // 1.2.4
   if(name === "files") renderFilesPage(); // 1.0.3 — worked out afresh each time it is opened
   var body = modal.querySelector('.set-pane[data-pane="' + name + '"] .set-body'); if(body) body.scrollTop = 0;
 }
@@ -20627,6 +20803,14 @@ function showSettingsPane(name){
   }
   var v = document.getElementById("settings-version"); if(v) v.textContent = APP_VERSION + (APP_VERSION_TAG || "");
   settingsUpdateNote(); // 1.2.1
+  var cd = document.getElementById("btn-cloud-disconnect"); // 1.2.4
+  if(cd) cd.addEventListener("click", function(){
+    var st = {}; try{ st = window.klCloud ? window.klCloud.status() || {} : {}; }catch(e){}
+    if(!st.signedIn) return settingsCloudRow();
+    if(!confirm("Disconnect this computer from the online copy" + (st.email ? " (" + st.email + ")" : "") + "?\n\nIt stops sharing with the iPads and web app. Nothing is deleted, here or online. You can sign in again with \u2601 Online copy at the top.")) return;
+    try{ window.klCloud.signOut(); }catch(e){}
+    settingsCloudRow(); // the line above now says it isn't signed in
+  });
   var bk = document.getElementById("settings-backup-now");
   if(bk) bk.addEventListener("click", function(){ var b = document.getElementById("btn-export"); if(b) b.click(); });
   var ra = document.getElementById("settings-restore-all"), rf = document.getElementById("restore-all-file");
@@ -22642,7 +22826,7 @@ var healthSavedItems = null; // item id -> how it looked at the last good save
 var healthOpenRows = {};     // which "Show items" lists are open
 function healthItemSig(it){ return JSON.stringify([it.supplier || "", it.name || "", it.category || "", it.price == null ? null : it.price, it.productCode || "", it.unitType || ""]); }
 function healthItemSigs(){ var m = {}; state.items.forEach(function(it){ m[it.id] = healthItemSig(it); }); return m; }
-var HEALTH_KINDS = ["dupheads","emptyblock","app-only","ledger-only","caps-sup","caps-cat","move-failed","batch-missing","batch-stale","file","price","code","cat","pricedby","deleted","dup","dupcode","badname","master","ref","noname","cascade","nodv","notin","br","lookup","ing","ingled"];
+var HEALTH_KINDS = ["dup-recipe","dupheads","emptyblock","app-only","ledger-only","caps-sup","caps-cat","move-failed","batch-missing","batch-stale","file","price","code","cat","pricedby","deleted","dup","dupcode","badname","master","ref","noname","cascade","nodv","notin","br","lookup","ing","ingled"];
 function healthKind(i){ for(var k = 0; k < HEALTH_KINDS.length; k++){ var p = HEALTH_KINDS[k]; if(i.id === p || i.id.indexOf(p + "-") === 0) return p; } return i.id.split("-")[0]; }
 function healthIssueItem(i){
   var id = null;
@@ -22683,6 +22867,7 @@ var HEALTH_ROW_TEXT = {
   "ledger-only": ["item is in the ledger but not in the app", "items are in the ledger but not in the app"],
   deleted: ["item was deleted (it's still in the ledger)", "items were deleted (they're still in the ledger)"], // 1.2.1
   gone: ["thing was deleted", "things were deleted"], // 1.2.1
+  "dup-recipe": ["batch recipe is in the app twice", "batch recipes are in the app twice"], // 1.2.4
   dup: ["item is in the ledger more than once", "items are in the ledger more than once"],
   "move-failed": ["item couldn't be moved to its sub-heading in the ledger", "items couldn't be moved to their sub-heading in the ledger"],
   cascade: ["item can't be picked on Batch Recipe", "items can't be picked on Batch Recipe"],
@@ -22696,7 +22881,7 @@ var HEALTH_SECTIONS = [
   { name: "Costs", kinds: ["price"] },
   { name: "Deleted", kinds: ["deleted","gone"] }, // 1.2.1 — the blue ones
   { name: "Missing items", kinds: ["app-only","ledger-only","dup","dupcode"] },
-  { name: "Recipes", kinds: ["br","lookup","ing","ingled","batch-missing","batch-stale"] },
+  { name: "Recipes", kinds: ["dup-recipe","br","lookup","ing","ingled","batch-missing","batch-stale"] },
   { name: "Other differences", kinds: ["cat","code","pricedby","move-failed"] },
   { name: "Drop-downs and headings", kinds: ["dupheads","emptyblock","badname","master","ref","noname","cascade","nodv","notin","caps-sup","caps-cat"] }
 ];
@@ -22756,6 +22941,7 @@ function healthRowFixes(row){
     var rb2 = pick(function(c){ return c.local && c.local.kind === "restoreDeleted"; }); if(rb2) out.push({ side: "local", choices: rb2, label: "Bring all " + n + " back" });
     var dg2 = pick(function(c){ return c.local && c.local.kind === "forgetDeleted"; }); if(dg2) out.push({ side: "local", choices: dg2, label: "Delete all " + n + " for good" });
   }
+  if(k === "dup-recipe"){ var kd = pick(function(c){ return c.local && c.local.kind === "dropDuplicate"; }); if(kd) out.push({ side: "local", choices: kd, label: "Keep the Order Sheet copy of all " + n }); } // 1.2.4
   if(k === "emptyblock" && iss.every(function(i){ return i.fix && i.fix.ops; })) out.push({ side: "ledger", choices: null, label: "Clear all " + n + " empty headings" }); // 6.2.4
   return out;
 }
@@ -23666,7 +23852,7 @@ window.addEventListener("focus", applyBackupFlashState);
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, email: session ? session.email : "" }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();

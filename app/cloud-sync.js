@@ -487,7 +487,7 @@
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, email: session ? session.email : "" }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();
