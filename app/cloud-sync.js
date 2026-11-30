@@ -334,7 +334,10 @@
           }
           if (!l && b && !b.deleted) return; // deleted here: the deletion goes up below
           if (l && l.fp === r.fp) { base[k] = { fp: r.fp, nk: l.nk }; changed = true; return; } // already the same
-          if (l && (!b || b.deleted || l.fp !== b.fp)) { conflicts++; return; } // changed here too: this device's version goes up below
+          if (l && (!b || b.deleted || l.fp !== b.fp)) { // changed here too: this device's version goes up below
+            if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
+            conflicts++; return;
+          }
           applyRemote(r, l); applied++; changed = true;
           base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) };
         });
@@ -470,12 +473,26 @@
           if (x && x.stale) return;
           err.style.color = "#b91c1c";
           err.textContent = x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
-            : x.status === 400 ? "That email and password didn't match. Check them and try again." : "Couldn't reach the online copy. Check the internet connection and try again.";
+            : x.status === 400 ? "That email and password didn't match. Check them and try again."
+            : x.status >= 500 ? "The online copy had a problem on its side, so you weren't signed in. Your internet is working. Try again later; if it keeps happening, send the Details line below to support."
+            : "Couldn't reach the online copy. Check the internet connection and try again."; // 1.2.5 — a server error isn't the internet
           // 1.0.7 sign-in fix — the technical reason, under the friendly text and in the error log, so a failed sign-in can be diagnosed
           if (!x.other) {
             var why = signInDetail(x, form.p.value), small = document.createElement("span");
             small.style.cssText = "display:block;margin-top:6px;color:#666;font-size:12px;word-break:break-word";
             small.textContent = "Details: " + why; err.appendChild(small);
+            // 1.2.5 — "Database error granting user" from a computer whose installed app is older than 1.2.5: that app
+            // sends its name with © to the server, which can't store it. Say exactly what fixes it.
+            if (x.status >= 500 && /granting user/i.test(why) && window.desktopApp && window.desktopApp.getVersion) {
+              Promise.resolve(window.desktopApp.getVersion()).then(function (v) {
+                var p = String(v || "").split(".").map(Number), old = !(p[0] > 1 || (p[0] === 1 && (p[1] > 2 || (p[1] === 2 && p[2] >= 5))));
+                if (!old) return;
+                var tip = document.createElement("span");
+                tip.style.cssText = "display:block;margin-top:6px;color:#b45309;font-size:12.5px";
+                tip.textContent = "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again.";
+                err.appendChild(tip);
+              }, function () {});
+            }
             try { console.error("Online copy sign-in failed: " + why); } catch (e2) {}
           }
         });

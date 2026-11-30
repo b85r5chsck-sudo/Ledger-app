@@ -1172,6 +1172,16 @@ table.ledger.costing-items{ min-width:0; }
 .costing-meter-fill.over{ background:var(--bad); }
 .costing-meter-text{ display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
 @media (max-width:700px){ .costing-meter-row, .costing-sup{ grid-template-columns:1fr; } }
+/* 1.2.5 — choose 4 totals, the Price varies tile and list */
+.costing-head .btn{ margin-left:auto; }
+.costing-tile-pv{ border-style:dashed; }
+.costing-choose{ font-size:13px; color:var(--ink-muted); margin-top:-6px; }
+.costing-choose summary{ cursor:pointer; }
+.costing-choose-list{ display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:8px; color:var(--ink); }
+.costing-pv-table input{ width:90px; text-align:right; }
+.costing-pv-table tr.pv-todo td:first-child{ box-shadow:inset 3px 0 0 var(--warn, #c98a00); }
+.costing-pv-table td{ vertical-align:middle; }
+.costing-pv-table .pv-clear[hidden]{ display:none; }
 
 
 /* 1.0.3 — recipe search: the box under + New recipe, and the list that fills in under it */
@@ -1863,6 +1873,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
         </div>
         <select class="filter" id="orders-supplier-filter"><option value="">All suppliers</option></select>
         <button class="btn v2-chip" id="orders-ticked-only" type="button" aria-pressed="false" title="Show only the items ticked to order">Ticked only</button>
+        <button class="btn v2-chip" id="orders-pv-only" type="button" aria-pressed="false" title="Show only the items set to Price varies">Price varies</button>
         <button class="btn" id="btn-print-stock-count" type="button" style="margin-left:auto" title="Print a Stock Count &amp; Order sheet (.docx) with Monday to Sunday boxes for the store room">Print stock count…</button>
         <button class="btn primary" id="btn-add-item" type="button">+ Add item</button>
       </div>
@@ -4638,7 +4649,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.4";
+var APP_VERSION = "1.2.5";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4648,6 +4659,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.5", note: "Costing: choose which 4 totals show, from the last day, week, 2 weeks, month, quarter, 6 months, 9 months or year; beyond a quarter the graph shows each month. A Price varies tile and list: fill in what a Price varies item came to (kg \u00d7 \u00a3 per kg, or the total from the invoice). It is saved on the order, counts in Costing and shows in Past orders. Export to spreadsheet makes a costings workbook (Summary, Spend over time, By supplier, By item, Orders, Price varies), and the app saves one in Documents \u203a costings the first time it opens each day (Settings \u203a Where files are shows the folder; the web app and iPads download it). Every JSON backup holds a costings summary too. Order Sheet: a Price varies switch next to Ticked only. Fixed: signing in to the online copy from the desktop app failed with \u201cDatabase error granting user\u201d, because the app\u2019s name (with \u00a9) went out with every sign-in; install the 1.2.5 app on each computer for this fix." },
   { version: "1.2.4", note: "Order Sheet: no Supplier column (each supplier has its own heading); the \u2195 Move box now moves an item to another supplier as well as another sub-heading. Suppliers spelt differently (CHEQUERS_KITCHEN and CHEQUERS.KITCHEN) are now one. Recipes: a Sort choice (newest first, by code, A\u2013Z), and the list scrolls on its own so the recipe you pick stays on screen. Ledger check: a Batch Recipe that is in twice can be tidied, keeping the copy on the Order Sheet. Settings \u203a Advanced: disconnect this computer from the online copy. With the 1.2.4 installer, Help\u2019s guides update themselves with every update, even with no internet." },
   { version: "1.2.3", note: "The guides stay up to date: Help now has Quick Guide, Complete Guide and When Something Goes Wrong marked (newest, online). They open the newest version from the website, so new guides arrive with every update. The guides built into the app are still there for when there\u2019s no internet. On an iPhone or iPad they are in the \u22ee menu." },
   { version: "1.2.2", note: "Fixed: on a laptop the buttons at the top went off the right edge; when they don\u2019t fit on one line they now move down to a second line. Fixed: a Batch Recipe and a Menu Item with the same name in different capitals (for example Mash and MASH) stopped the daily backup and the online copy link from starting; their Excel tabs are now Mash and MASH-2. Help Files (OneDrive) has been taken out of the Help menu." },
@@ -6131,7 +6143,7 @@ var TOAST_MIN_MS = 10000, TOAST_MAX_SHOWN = 4;
 // codes) and written to the error log.
 var MESSAGE_CODE_RE = /^[ABC]\d{3}$/, MESSAGE_CODE_KEY = "chequers-message-codes-v1";
 // 6.3.1 — what each code's message says (the same list as the Complete Guide's message codes page; … where a name or number goes)
-var MESSAGE_CODE_TEXT = {"B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
+var MESSAGE_CODE_TEXT = {"A114": "Saved \"\u2026\" to Documents \u203a costings.", "B275": "Four totals show at a time. Untick one first.", "C499": "Couldn\u2019t make or save the costings spreadsheet (\u2026). The app tries again next time it opens; Export to spreadsheet on Costing still works.", "B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
 function codedMessage(code, text){
   if(!text) return text;
   try{ countMessageCode(code, text); }catch(e){}
@@ -7525,13 +7537,46 @@ function renderAll(){
 var COSTING_PERIODS = [
   { key: "day", label: "Last day", days: 1 }, { key: "week", label: "Last week", days: 7 },
   { key: "fortnight", label: "Last 2 weeks", days: 14 }, { key: "month", label: "Last month", days: 30 },
-  { key: "quarter", label: "Last quarter", days: 91 }
+  { key: "quarter", label: "Last quarter", days: 91 },
+  // 1.2.5 — per Simon: 6 months, 9 months and a year too; any 4 of the 8 are shown (state.meta.costingTiles)
+  { key: "half", label: "Last 6 months", days: 182 }, { key: "nine", label: "Last 9 months", days: 273 },
+  { key: "year", label: "Last year", days: 365 }
 ];
+var COSTING_TILES_DEFAULT = ["week", "fortnight", "month", "quarter"];
+function costingTiles(){
+  var keys = COSTING_PERIODS.map(function(p){ return p.key; });
+  var t = ((state.meta && state.meta.costingTiles) || []).filter(function(k, i, a){ return keys.indexOf(k) >= 0 && a.indexOf(k) === i; }).slice(0, 4);
+  if(!t.length) t = COSTING_TILES_DEFAULT.slice();
+  return COSTING_PERIODS.filter(function(p){ return t.indexOf(p.key) >= 0; }); // always shortest first
+}
 var costingPeriod = "week";
 var costingPeriodChosen = false; // 2.0.3 — until a tile is clicked, open on the shortest period that has orders
+// 1.2.5 — per Simon: a "Price varies" line (6 lobsters ordered, charged by the kg) gets its price later, on
+// Costing: pvTotal (£), with pvKg and pvPerKg when it was worked out by weight, and who filled it in and when.
+// It is kept on the saved order, so it travels with it (ledger and online copy), and counts as spend from then on.
+// The order's own total stays what was sent to the supplier.
+function pvFilled(i){ return !!(i && i.priceVaries && i.pvTotal != null && i.pvTotal !== "" && isFinite(Number(i.pvTotal))); }
+// 1.2.5 — the same saved order priced on two devices (Lobster here, Crab on an iPad): keep both. For each line
+// (same place, same name) the other side's price, or its clearing of one, is taken when it is newer than this side's.
+var PV_FIELDS = ["pvTotal", "pvKg", "pvPerKg", "pvAt", "pvBy"];
+function mergeOrderPrices(local, other){
+  var changed = false, a = (local && local.items) || [], b = (other && other.items) || [];
+  a.forEach(function(l, i){
+    var r = b[i];
+    // pvAt is when the price was last filled in OR cleared, so the newer of the two sides wins either way
+    if(!l || !r || !l.priceVaries || String(l.name || "") !== String(r.name || "") || !r.pvAt) return;
+    if(String(l.pvAt || "") >= String(r.pvAt)) return;
+    PV_FIELDS.forEach(function(f){ if(r[f] === undefined) delete l[f]; else l[f] = r[f]; });
+    changed = true;
+  });
+  return changed;
+}
+function pvFilledTotal(o){ return ((o && o.items) || []).reduce(function(s, i){ return pvFilled(i) ? s + Number(i.pvTotal) : s; }, 0); }
 function orderSpend(o){
-  if(o && typeof o.total === "number" && isFinite(o.total)) return o.total;
-  return ((o && o.items) || []).reduce(function(s, i){ var v = Number(i.lineTotal); return i.priceVaries || !isFinite(v) ? s : s + v; }, 0);
+  var base;
+  if(o && typeof o.total === "number" && isFinite(o.total)) base = o.total;
+  else base = ((o && o.items) || []).reduce(function(s, i){ var v = Number(i.lineTotal); return i.priceVaries || !isFinite(v) ? s : s + v; }, 0);
+  return base + pvFilledTotal(o);
 }
 // orders saved in (now - days, now]
 function ordersWithin(days, now, endDaysAgo){
@@ -7546,18 +7591,28 @@ function costingSummary(now){
     var spend = ordersWithin(p.days, now).reduce(function(s, o){ return s + orderSpend(o); }, 0);
     return { key: p.key, label: p.label, days: p.days, spend: spend, budget: weekly ? weekly * p.days / 7 : 0 };
   });
-  var weeks = [];
-  for(var i = 12; i >= 0; i--){
-    var end = new Date(now - i * 7 * 864e5);
-    weeks.push({ end: end, spend: ordersWithin(7, now, i * 7).reduce(function(s, o){ return s + orderSpend(o); }, 0) });
-  }
   var per = COSTING_PERIODS.filter(function(p){ return p.key === costingPeriod; })[0] || COSTING_PERIODS[1];
+  var weeks = [], monthly = per.days > 91; // 1.2.5 — weekly bars up to a quarter, monthly bars for 6 months, 9 months and a year
+  if(!monthly){
+    for(var i = 12; i >= 0; i--){
+      var end = new Date(now - i * 7 * 864e5);
+      weeks.push({ end: end, label: end.getDate() + " " + end.toLocaleString("en-GB", { month: "short" }), spend: ordersWithin(7, now, i * 7).reduce(function(s, o){ return s + orderSpend(o); }, 0) });
+    }
+  } else {
+    var nMonths = Math.round(per.days / 30.4), d0 = new Date(now);
+    for(var m = nMonths - 1; m >= 0; m--){
+      var from = new Date(d0.getFullYear(), d0.getMonth() - m, 1), to = new Date(d0.getFullYear(), d0.getMonth() - m + 1, 1);
+      var sp = (state.orders || []).filter(function(o){ var t = Date.parse(o.date); return isFinite(t) && t >= from.getTime() && t < to.getTime() && t <= now; })
+        .reduce(function(s, o){ return s + orderSpend(o); }, 0);
+      weeks.push({ end: from, label: from.toLocaleString("en-GB", { month: "short" }) + (from.getMonth() === 0 || m === nMonths - 1 ? " " + String(from.getFullYear()).slice(2) : ""), spend: sp, month: true });
+    }
+  }
   var bySup = {}, byItem = {};
   ordersWithin(per.days, now).forEach(function(o){
-    var sup = o.supplier || "Unassigned";
+    var sup = supplierDisplayName(o.supplier || "Unassigned"); // 1.2.5 — CHEQUERS_KITCHEN and CHEQUERS KITCHEN are one supplier
     bySup[sup] = (bySup[sup] || 0) + orderSpend(o);
     (o.items || []).forEach(function(it){
-      var v = Number(it.lineTotal); if(it.priceVaries || !isFinite(v) || !v) return;
+      var v = pvFilled(it) ? Number(it.pvTotal) : Number(it.lineTotal); if((it.priceVaries && !pvFilled(it)) || !isFinite(v) || !v) return; // 1.2.5 — filled-in Price varies lines count
       var k = (it.name || "(no name)") + "\u0000" + sup;
       byItem[k] = byItem[k] || { name: it.name || "(no name)", supplier: sup, spend: 0 };
       byItem[k].spend += v;
@@ -7567,41 +7622,99 @@ function costingSummary(now){
   if(sups.length > 8){ var rest = sups.slice(7).reduce(function(s, x){ return s + x.spend; }, 0); sups = sups.slice(0, 7).concat([{ name: "Other suppliers", spend: rest, other: true }]); }
   var items = Object.keys(byItem).map(function(k){ return byItem[k]; }).sort(function(a, b){ return b.spend - a.spend; }).slice(0, 8);
   var total = periods.filter(function(p){ return p.key === per.key; })[0].spend;
-  return { periods: periods, weeks: weeks, period: per, suppliers: sups, items: items, total: total, weekly: weekly };
+  return { periods: periods, weeks: weeks, monthly: monthly, period: per, suppliers: sups, items: items, total: total, weekly: weekly, pv: priceVariesLines(now) };
+}
+// 1.2.5 — every "Price varies" line in the saved orders of the last year: the ones still to price first, then newest first
+function priceVariesLines(now){
+  now = now || Date.now();
+  var out = [];
+  ordersWithin(365, now).forEach(function(o){
+    (o.items || []).forEach(function(it, idx){ if(it && it.priceVaries) out.push({ order: o, line: it, idx: idx, filled: pvFilled(it), t: Date.parse(o.date) }); });
+  });
+  return out.sort(function(a, b){ return (a.filled - b.filled) || (b.t - a.t); });
+}
+// the £/kg to start from: the item's own price on the Order Sheet, per kg when it has a weight, else its price
+function pvDefaultPerKg(o, line){
+  var nm = String(line.name || "").trim().toLowerCase();
+  var it = (state.items || []).filter(function(i){ return String(i.name || "").trim().toLowerCase() === nm && sameSupplier(i.supplier, o.supplier); })[0];
+  var v = null;
+  if(it){
+    var info = itemUnitInfo(it);
+    if(info.kind === "weight"){ var g = itemCostPerUnit(it); if(g != null) v = g * 1000; }
+    if(v == null){ var rp = realPrice(it); if(rp != null) v = rp; }
+  }
+  if(v == null && isFinite(Number(line.price)) && Number(line.price) > 0) v = Number(line.price);
+  return v == null ? null : Math.round(v * 100) / 100;
+}
+function pvNum(x){ if(x == null) return null; var v = parseFloat(String(x).replace(/[£,\s]/g, "")); return isFinite(v) && v >= 0 ? v : null; }
+// fills in (or clears, with total null) the price of one Price varies line on a saved order
+function setPriceVariesPrice(orderId, idx, kg, perKg, total){
+  if(guardTabWrite("ordering")) return false;
+  var o = (state.orders || []).filter(function(x){ return x.id === orderId; })[0];
+  var line = o && o.items && o.items[idx];
+  if(!line || !line.priceVaries) return false;
+  if(total == null && kg != null && perKg != null) total = kg * perKg;
+  if(total == null){ delete line.pvTotal; delete line.pvKg; delete line.pvPerKg; delete line.pvBy; line.pvAt = new Date().toISOString(); } // cleared, and when
+  else {
+    line.pvTotal = Math.round(total * 100) / 100;
+    if(kg != null) line.pvKg = Math.round(kg * 1000) / 1000; else delete line.pvKg;
+    if(perKg != null) line.pvPerKg = Math.round(perKg * 100) / 100; else delete line.pvPerKg;
+    line.pvAt = new Date().toISOString();
+    line.pvBy = String((state.meta && state.meta.computerName) || "") || undefined;
+    if(!line.pvBy) delete line.pvBy;
+  }
+  persist();
+  return true;
 }
 function renderCosting(){
   var root = document.getElementById("costing-root"); if(!root) return;
-  if(!costingPeriodChosen){ // 2.0.3
-    var withOrders = COSTING_PERIODS.filter(function(p){ return p.key !== "day" && ordersWithin(p.days, Date.now()).length; })[0];
-    costingPeriod = withOrders ? withOrders.key : "week";
+  var tiles = costingTiles();
+  if(!costingPeriodChosen || !tiles.some(function(p){ return p.key === costingPeriod; })){ // 2.0.3; 1.2.5 — only the tiles shown
+    var withOrders = tiles.filter(function(p){ return p.key !== "day" && ordersWithin(p.days, Date.now()).length; })[0];
+    costingPeriod = withOrders ? withOrders.key : tiles[0].key;
   }
   var s = costingSummary(), b = state.meta.budget || {}, gbp = function(n){ return "£" + Math.round(n).toLocaleString("en-GB"); };
-  var h = '<div class="costing-head"><h2>Costing</h2><span class="costing-note">Worked out from the orders saved in Ordering, on the day each was saved. “Price varies” items aren’t counted.</span></div>';
-  // the five totals
+  var shown = s.periods.filter(function(p){ return tiles.some(function(t){ return t.key === p.key; }); });
+  var pvToDo = s.pv.filter(function(x){ return !x.filled; }).length;
+  var pvPriced = s.pv.filter(function(x){ return x.filled && x.t > Date.now() - s.period.days * 864e5; }).reduce(function(t, x){ return t + Number(x.line.pvTotal); }, 0);
+  var lockedOrd = isTabLocked("ordering");
+  var h = '<div class="costing-head"><h2>Costing</h2><span class="costing-note">Worked out from the orders saved in Ordering, on the day each was saved. A “Price varies” item counts once its price is filled in below.</span>' +
+    '<button type="button" class="btn small" id="costing-export">Export to spreadsheet</button></div>';
+  // the four chosen totals, then Price varies
   h += '<div class="costing-tiles" role="group" aria-label="Spend by period">';
-  s.periods.forEach(function(p){
+  shown.forEach(function(p){
     var over = s.weekly && p.spend > p.budget;
     var note = !s.weekly ? "No budget set" : over ? "Over budget by " + gbp(p.spend - p.budget) : gbp(p.budget - p.spend) + " left of " + gbp(p.budget);
     h += '<button type="button" class="costing-tile' + (p.key === s.period.key ? " on" : "") + '" data-costing-period="' + p.key + '" aria-pressed="' + (p.key === s.period.key) + '">' +
       '<span class="costing-tile-label">' + esc(p.label) + '</span><span class="costing-tile-value">' + money(p.spend) + '</span>' +
       '<span class="costing-tile-note' + (over ? " over" : "") + '">' + esc(note) + '</span></button>';
   });
+  h += '<button type="button" class="costing-tile costing-tile-pv" id="costing-pv-tile" title="Go to the Price varies list">' +
+    '<span class="costing-tile-label">Price varies</span><span class="costing-tile-value">' + pvToDo + ' to price</span>' +
+    '<span class="costing-tile-note">' + esc(money(pvPriced) + " priced, " + s.period.label.toLowerCase()) + '</span></button>';
   h += '</div>';
-  // the weekly graph
-  var max = Math.max(1, s.weekly * 1.15, Math.max.apply(null, s.weeks.map(function(w){ return w.spend; })) * 1.1);
-  var lo = Math.min.apply(null, s.weeks.map(function(w){ return w.spend; })), hi = Math.max.apply(null, s.weeks.map(function(w){ return w.spend; }));
-  h += '<section class="costing-card"><div class="costing-card-head"><h3>Spend each week, last quarter</h3>' +
-    (s.weekly ? '<span class="costing-legend"><span class="costing-legend-line"></span>Weekly budget ' + gbp(s.weekly) + '</span>' : '') + '</div>' +
-    '<div class="costing-chart" role="img" aria-label="Bar chart of the spend in each of the last 13 weeks, from ' + esc(gbp(lo)) + ' to ' + esc(gbp(hi)) + '.">';
-  if(s.weekly) h += '<div class="costing-budget-line" style="bottom:' + Math.min(100, s.weekly / max * 100).toFixed(2) + '%"></div>';
+  // which 4 to show
+  h += '<details class="costing-choose"><summary>Choose which 4 totals show</summary><div class="costing-choose-list">' +
+    COSTING_PERIODS.map(function(p){ var on = tiles.some(function(t){ return t.key === p.key; });
+      return '<label class="costing-switch"><input type="checkbox" data-costing-tile="' + p.key + '"' + (on ? " checked" : "") + '> ' + esc(p.label) + '</label>'; }).join("") +
+    '</div><p class="costing-hint">Tick 4. They are saved with the app’s data.</p></details>';
+  // the graph: weekly up to a quarter, monthly beyond
+  var barBudget = s.weekly ? (s.monthly ? s.weekly * 52 / 12 : s.weekly) : 0;
+  var vals = s.weeks.map(function(w){ return w.spend; });
+  var max = Math.max(1, barBudget * 1.15, Math.max.apply(null, vals) * 1.1);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var graphTitle = s.monthly ? "Spend each month, " + s.period.label.toLowerCase() : "Spend each week, last quarter";
+  h += '<section class="costing-card"><div class="costing-card-head"><h3>' + esc(graphTitle) + '</h3>' +
+    (barBudget ? '<span class="costing-legend"><span class="costing-legend-line"></span>' + (s.monthly ? "Monthly" : "Weekly") + ' budget ' + gbp(barBudget) + '</span>' : '') + '</div>' +
+    '<div class="costing-chart" role="img" aria-label="Bar chart of the spend in each of the last ' + s.weeks.length + (s.monthly ? ' months' : ' weeks') + ', from ' + esc(gbp(lo)) + ' to ' + esc(gbp(hi)) + '.">';
+  if(barBudget) h += '<div class="costing-budget-line" style="bottom:' + Math.min(100, barBudget / max * 100).toFixed(2) + '%"></div>';
   s.weeks.forEach(function(w, i){
-    var label = w.end.getDate() + " " + w.end.toLocaleString("en-GB", { month: "short" });
-    h += '<div class="costing-bar-col" title="Week to ' + esc(label) + ': ' + esc(money(w.spend)) + '">' +
+    h += '<div class="costing-bar-col" title="' + esc((s.monthly ? w.end.toLocaleString("en-GB", { month: "long", year: "numeric" }) : "Week to " + w.label) + ': ' + money(w.spend)) + '">' +
       (i === s.weeks.length - 1 ? '<span class="costing-bar-value">' + gbp(w.spend) + '</span>' : '') +
-      '<div class="costing-bar' + (s.weekly && w.spend > s.weekly ? " over" : "") + '" style="height:' + (w.spend / max * 100).toFixed(2) + '%"></div></div>';
+      '<div class="costing-bar' + (barBudget && w.spend > barBudget ? " over" : "") + '" style="height:' + (w.spend / max * 100).toFixed(2) + '%"></div></div>';
   });
-  h += '</div><div class="costing-axis">' + s.weeks.map(function(w){ return '<span>' + w.end.getDate() + " " + esc(w.end.toLocaleString("en-GB", { month: "short" })) + '</span>'; }).join("") + '</div>' +
-    '<p class="costing-hint">Each bar is the 7 days up to the date under it. Point at a bar to see its total.</p></section>';
+  h += '</div><div class="costing-axis">' + s.weeks.map(function(w){ return '<span>' + esc(w.label) + '</span>'; }).join("") + '</div>' +
+    '<p class="costing-hint">' + (s.monthly ? 'Each bar is one calendar month (this month so far on the right).' : 'Each bar is the 7 days up to the date under it.') + ' Point at a bar to see its total.</p></section>';
   // where the money went
   var topSup = s.suppliers.length ? s.suppliers[0].spend : 1;
   h += '<div class="costing-two"><section class="costing-card"><h3>Where the money went: suppliers</h3><p class="costing-sub">' + esc(s.period.label) + ' · ' + money(s.total) + '</p>';
@@ -7617,12 +7730,28 @@ function renderCosting(){
   else h += '<table class="ledger costing-items"><thead><tr><th>Item</th><th>Supplier</th><th style="text-align:right">Spent</th><th style="text-align:right">Share</th></tr></thead><tbody>' +
     s.items.map(function(it){ return '<tr><td>' + esc(it.name) + '</td><td class="costing-muted">' + esc(it.supplier) + '</td><td class="num" style="text-align:right">' + money(it.spend) + '</td><td class="num costing-muted" style="text-align:right">' + (s.total ? (it.spend / s.total * 100).toFixed(1) : "0.0") + '%</td></tr>'; }).join("") + '</tbody></table>';
   h += '</section></div>';
+  // 1.2.5 — Price varies: fill in what each one came to
+  h += '<section class="costing-card" id="costing-pv"><h3>Price varies</h3><p class="costing-sub">Items ordered one way and charged another (lobster by the kg, a cheese by weight). Put in the weight and £ per kg, or just the total from the invoice. It is saved on the order, counts in Costing and shows in Past orders.</p>';
+  if(!s.pv.length) h += '<p class="costing-empty">No “Price varies” items in the orders saved in the last year.</p>';
+  else h += '<div class="table-wrap"><table class="ledger costing-pv-table"><thead><tr><th>Ordered</th><th>Supplier</th><th>Item</th><th class="num">Qty</th><th class="num">kg</th><th class="num">£ per kg</th><th class="num">Total £</th><th></th></tr></thead><tbody>' +
+    s.pv.map(function(x){
+      var l = x.line, d = new Date(x.order.date), dis = lockedOrd ? " disabled" : "";
+      var perKg = l.pvPerKg != null ? l.pvPerKg : (x.filled ? "" : pvDefaultPerKg(x.order, l));
+      return '<tr class="' + (x.filled ? "pv-done" : "pv-todo") + '" data-pv-order="' + esc(x.order.id) + '" data-pv-idx="' + x.idx + '">' +
+        '<td>' + esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) + '</td><td>' + esc(supplierDisplayName(x.order.supplier || "")) + '</td><td>' + esc(l.name || "") + '</td>' +
+        '<td class="num">' + esc(String(l.qty == null ? "" : l.qty)) + '</td>' +
+        '<td class="num"><input type="number" min="0" step="0.001" class="pv-kg" aria-label="Weight in kg" value="' + esc(l.pvKg != null ? l.pvKg : "") + '"' + dis + '></td>' +
+        '<td class="num"><input type="number" min="0" step="0.01" class="pv-perkg" aria-label="£ per kg" value="' + esc(perKg == null ? "" : perKg) + '"' + dis + '></td>' +
+        '<td class="num"><input type="number" min="0" step="0.01" class="pv-total" aria-label="Total £" placeholder="to be set" value="' + esc(x.filled ? Number(l.pvTotal).toFixed(2) : "") + '"' + dis + '></td>' +
+        '<td><button type="button" class="btn small ghost pv-clear"' + dis + (x.filled ? '' : ' hidden') + '>Clear</button></td></tr>';
+    }).join("") + '</tbody></table></div><p class="costing-hint">kg × £ per kg works out the total. Typing a total on its own keeps just the total.</p>';
+  h += '</section>';
   // the budget
   h += '<section class="costing-card"><div class="costing-card-head"><h3>Budget</h3><label class="costing-switch"><input type="checkbox" id="costing-budget-on"' + (b.on ? " checked" : "") + '> Use a budget</label></div>';
   if(b.on){
     h += '<div class="costing-budget-row"><label class="costing-budget-field">Weekly budget <span class="costing-money-box"><span>£</span><input type="number" min="0" step="50" id="costing-budget-weekly" value="' + esc(b.weekly != null ? b.weekly : "") + '" placeholder="e.g. 3400"></span></label>' +
-      '<p class="costing-hint">The day, 2 week, month and quarter budgets are worked out from the weekly one. It is saved with the app’s data, so it is in every backup.</p></div>';
-    if(s.weekly) s.periods.forEach(function(p){
+      '<p class="costing-hint">The budgets for the other periods are worked out from the weekly one. It is saved with the app’s data, so it is in every backup.</p></div>';
+    if(s.weekly) shown.forEach(function(p){
       var over = p.spend > p.budget, pct = Math.min(100, p.spend / p.budget * 100);
       h += '<div class="costing-meter-row"><span>' + esc(p.label) + '</span><span class="costing-meter"><span class="costing-meter-fill' + (over ? " over" : "") + '" style="width:' + pct.toFixed(1) + '%"></span></span>' +
         '<span class="costing-meter-text' + (over ? " over" : "") + '">' + (over ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg> Over by ' + gbp(p.spend - p.budget) + ' (' + money(p.spend) + ' of ' + gbp(p.budget) + ')' : money(p.spend) + ' of ' + gbp(p.budget)) + '</span></div>';
@@ -7631,10 +7760,264 @@ function renderCosting(){
   h += '</section>';
   root.innerHTML = h;
   root.querySelectorAll("[data-costing-period]").forEach(function(btn){ btn.addEventListener("click", function(){ costingPeriod = btn.getAttribute("data-costing-period"); costingPeriodChosen = true; renderCosting(); }); });
+  var pvTile = document.getElementById("costing-pv-tile");
+  if(pvTile) pvTile.addEventListener("click", function(){ var c = document.getElementById("costing-pv"); if(c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  var choose = root.querySelector(".costing-choose");
+  root.querySelectorAll("[data-costing-tile]").forEach(function(cb){
+    cb.addEventListener("change", function(){
+      var picked = Array.prototype.filter.call(root.querySelectorAll("[data-costing-tile]"), function(x){ return x.checked; }).map(function(x){ return x.getAttribute("data-costing-tile"); });
+      if(picked.length > 4){ cb.checked = false; toast("B275", "Four totals show at a time. Untick one first."); return; }
+      if(picked.length < 4) return; // wait until 4 are ticked
+      state.meta.costingTiles = picked; persist(); renderCosting();
+      var c2 = root.querySelector(".costing-choose"); if(c2) c2.open = true;
+    });
+  });
+  if(choose) choose.addEventListener("toggle", function(){ if(!choose.open && costingTiles().length) renderCosting(); });
+  root.querySelectorAll("tr[data-pv-order]").forEach(function(tr){
+    var id = tr.getAttribute("data-pv-order"), idx = Number(tr.getAttribute("data-pv-idx"));
+    var kg = tr.querySelector(".pv-kg"), pk = tr.querySelector(".pv-perkg"), tot = tr.querySelector(".pv-total"), clr = tr.querySelector(".pv-clear");
+    // the row updates where it is (the page isn't redrawn while typing, so the cursor stays put); the list re-sorts next time Costing opens
+    function shown(){
+      var o = (state.orders || []).filter(function(x){ return x.id === id; })[0], l = o && o.items && o.items[idx];
+      var f = pvFilled(l); tr.className = f ? "pv-done" : "pv-todo"; tot.value = f ? Number(l.pvTotal).toFixed(2) : ""; renderCosting.pvDirty = true;
+      if(clr) clr.hidden = !f;
+      var tile = document.getElementById("costing-pv-tile"), v = tile && tile.querySelector(".costing-tile-value");
+      if(v) v.textContent = priceVariesLines().filter(function(x){ return !x.filled; }).length + " to price";
+    }
+    function byWeight(){ var a = pvNum(kg.value), c = pvNum(pk.value); if(a != null && a > 0 && c != null){ if(setPriceVariesPrice(id, idx, a, c, null)) shown(); } }
+    kg.addEventListener("change", byWeight); pk.addEventListener("change", byWeight);
+    tot.addEventListener("change", function(){
+      var t = pvNum(tot.value);
+      if(t == null){ if(tot.value.trim() === "" && setPriceVariesPrice(id, idx, null, null, null)) shown(); return; }
+      var a = pvNum(kg.value), c = pvNum(pk.value);
+      var matches = a != null && c != null && Math.abs(a * c - t) < 0.005;
+      if(setPriceVariesPrice(id, idx, matches ? a : null, matches ? c : null, t)){ if(!matches) kg.value = ""; shown(); }
+    });
+    if(clr) clr.addEventListener("click", function(){ if(setPriceVariesPrice(id, idx, null, null, null)){ kg.value = ""; shown(); } });
+  });
+  // once you leave the Price varies list, the totals, graph and meters catch up (and the list re-sorts)
+  var pvTable = root.querySelector(".costing-pv-table");
+  if(pvTable) pvTable.addEventListener("focusout", function(){
+    setTimeout(function(){
+      if(!renderCosting.pvDirty || !document.body.contains(pvTable) || pvTable.contains(document.activeElement)) return;
+      renderCosting.pvDirty = false; var y = window.scrollY; renderCosting(); window.scrollTo(0, y);
+    }, 0);
+  });
+  var ex = document.getElementById("costing-export");
+  if(ex) ex.addEventListener("click", function(){ exportCostingsSpreadsheet(); });
   var on = document.getElementById("costing-budget-on");
   if(on) on.addEventListener("change", function(){ state.meta.budget = Object.assign({}, state.meta.budget || {}, { on: on.checked }); persist(); renderCosting(); });
   var wk = document.getElementById("costing-budget-weekly");
   if(wk) wk.addEventListener("change", function(){ var v = parseFloat(wk.value); state.meta.budget = Object.assign({}, state.meta.budget || {}, { on: true, weekly: isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null }); persist(); renderCosting(); });
+}
+
+/* ============================================================
+   1.2.5 — COSTINGS SPREADSHEET, per Simon: "Export to spreadsheet" on Costing, and saved by itself the first
+   time the app opens each day, into Documents › costings (the web app and iPads download it instead). Tabs:
+   Summary, Spend over time, By supplier, By item, Orders, Price varies. A short summary also goes in every
+   JSON backup (costingsForBackup).
+   ============================================================ */
+function costingLineSpend(it){ if(!it) return 0; if(pvFilled(it)) return Number(it.pvTotal); if(it.priceVaries) return 0; var v = Number(it.lineTotal); return isFinite(v) ? v : 0; }
+function costingYmd(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function costingsFilename(d){ return String(BRAND.fileStart || "kitchen").replace(/[^A-Za-z0-9._-]+/g, "-") + "-costings-" + costingYmd(d) + ".xlsx"; }
+function costingData(now){
+  now = now || Date.now();
+  var weekly = costingBudget(), DAY = 864e5;
+  var spendIn = function(days, endDaysAgo){ return ordersWithin(days, now, endDaysAgo).reduce(function(t, o){ return t + orderSpend(o); }, 0); };
+  var periods = COSTING_PERIODS.map(function(p){ var sp = spendIn(p.days); return { key: p.key, label: p.label, days: p.days, spend: sp, orders: ordersWithin(p.days, now).length, budget: weekly ? weekly * p.days / 7 : null }; });
+  var weeks = [];
+  for(var i = 51; i >= 0; i--) weeks.push({ end: new Date(now - i * 7 * DAY), spend: spendIn(7, i * 7) });
+  var months = [], d0 = new Date(now);
+  for(var m = 11; m >= 0; m--){
+    var from = new Date(d0.getFullYear(), d0.getMonth() - m, 1), to = new Date(d0.getFullYear(), d0.getMonth() - m + 1, 1);
+    months.push({ from: from, spend: (state.orders || []).filter(function(o){ var t = Date.parse(o.date); return isFinite(t) && t >= from.getTime() && t < to.getTime() && t <= now; }).reduce(function(t, o){ return t + orderSpend(o); }, 0) });
+  }
+  var year = ordersWithin(365, now).slice().sort(function(a, b){ return Date.parse(b.date) - Date.parse(a.date); });
+  var ago = function(o){ return (now - Date.parse(o.date)) / DAY; };
+  var sups = {}, items = {};
+  year.forEach(function(o){
+    var name = supplierDisplayName(o.supplier || "Unassigned"), k = supKey(name), a = ago(o), sp = orderSpend(o);
+    var r = sups[k] = sups[k] || { name: name, week: 0, month: 0, quarter: 0, year: 0, orders: 0, last: o.date };
+    r.year += sp; r.orders++; if(a < 91) r.quarter += sp; if(a < 30) r.month += sp; if(a < 7) r.week += sp;
+    (o.items || []).forEach(function(it){
+      var ik = k + "\u0000" + String(it.name || "").trim().toLowerCase(), v = costingLineSpend(it), q = Number(it.qty);
+      var x = items[ik] = items[ik] || { name: it.name || "(no name)", supplier: name, qty: 0, month: 0, quarter: 0, year: 0, times: 0, pv: false };
+      x.times++; if(isFinite(q)) x.qty += q; if(it.priceVaries) x.pv = true;
+      x.year += v; if(a < 91) x.quarter += v; if(a < 30) x.month += v;
+    });
+  });
+  var byYear = function(a, b){ return b.year - a.year || (a.name < b.name ? -1 : 1); };
+  return { now: new Date(now), weekly: weekly, periods: periods, weeks: weeks, months: months, orders: year,
+    suppliers: Object.keys(sups).map(function(k){ return sups[k]; }).sort(byYear),
+    items: Object.keys(items).map(function(k){ return items[k]; }).sort(byYear),
+    pv: priceVariesLines(now) };
+}
+// the short version kept in every JSON backup (read only: restoring a backup never reads it back)
+function costingsForBackup(){
+  try{
+    var c = costingData();
+    return { made: c.now.toISOString(), weeklyBudget: c.weekly || null, tiles: costingTiles().map(function(p){ return p.key; }),
+      periods: c.periods.map(function(p){ return { period: p.label, spend: Math.round(p.spend * 100) / 100, orders: p.orders, budget: p.budget == null ? null : Math.round(p.budget * 100) / 100 }; }),
+      suppliersLastYear: c.suppliers.map(function(x){ return { supplier: x.name, spend: Math.round(x.year * 100) / 100, orders: x.orders }; }),
+      months: c.months.map(function(m){ return { month: costingYmd(m.from).slice(0, 7), spend: Math.round(m.spend * 100) / 100 }; }),
+      priceVaries: { toPrice: c.pv.filter(function(x){ return !x.filled; }).length, priced: c.pv.filter(function(x){ return x.filled; }).length } };
+  }catch(e){ return { error: String(e && e.message || e) }; }
+}
+function buildCostingsWorkbook(now){
+  var c = costingData(now), wb = new ExcelJS.Workbook();
+  wb.creator = BRAND.appName || "Kitchen Ledger"; wb.created = c.now;
+  var NAVY = "FF1F3A68", PALE = "FFE8ECF2", GBP = '"£"#,##0.00', thin = { style: "thin", color: { argb: "FFC9CED6" } };
+  var when = c.now.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  function title(ws, text, sub){
+    ws.getCell("A1").value = text; ws.getCell("A1").font = { bold: true, size: 16, color: { argb: NAVY } };
+    ws.getCell("A2").value = sub; ws.getCell("A2").font = { italic: true, size: 10, color: { argb: "FF5A6270" } };
+  }
+  // a table with a styled header at row r; cols: [{ h, w, money, key/fn }]
+  function table(ws, r, c0, cols, rows, opts){
+    opts = opts || {};
+    cols.forEach(function(col, i){
+      var cell = ws.getCell(r, c0 + i); cell.value = col.h;
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+      cell.alignment = { vertical: "middle", horizontal: col.money || col.num ? "right" : "left", wrapText: true }; cell.border = { bottom: thin };
+      if(col.w) ws.getColumn(c0 + i).width = Math.max(ws.getColumn(c0 + i).width || 0, col.w);
+    });
+    ws.getRow(r).height = 20;
+    rows.forEach(function(row, j){
+      cols.forEach(function(col, i){
+        var cell = ws.getCell(r + 1 + j, c0 + i), v = col.fn(row);
+        if(typeof v === "number") v = col.money ? Math.round(v * 100) / 100 : col.pct ? v : Math.round(v * 1000) / 1000;
+        cell.value = v == null || v === "" ? null : v;
+        if(col.money) cell.numFmt = GBP; else if(col.date) cell.numFmt = "d mmm yyyy"; else if(col.pct) cell.numFmt = "0.0%";
+        if(col.money || col.num || col.pct) cell.alignment = { horizontal: "right" };
+        cell.border = { bottom: thin };
+        if(j % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F8FA" } };
+      });
+    });
+    if(opts.total){
+      var tr = r + 1 + rows.length;
+      cols.forEach(function(col, i){
+        var cell = ws.getCell(tr, c0 + i);
+        cell.font = { bold: true }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALE } }; cell.border = { top: { style: "thin", color: { argb: NAVY } } };
+        if(i === 0) cell.value = "Total";
+        else if(col.money && col.sum !== false){ cell.value = Math.round(rows.reduce(function(t, x){ var v = Number(col.fn(x)); return t + (isFinite(v) ? v : 0); }, 0) * 100) / 100; cell.numFmt = GBP; cell.alignment = { horizontal: "right" }; }
+      });
+    }
+    if(opts.filter && rows.length) ws.autoFilter = { from: { row: r, column: c0 }, to: { row: r + rows.length, column: c0 + cols.length - 1 } };
+  }
+  var sub = "Made " + when + (state.meta && state.meta.computerName ? " on " + state.meta.computerName : "") + ". From the orders saved in Ordering, on the day each was saved.";
+  // Summary
+  var ws = wb.addWorksheet("Summary", { views: [{ showGridLines: false }] });
+  title(ws, (BRAND.client || "Kitchen") + " costings", sub);
+  table(ws, 4, 1, [
+    { h: "Period", w: 18, fn: function(p){ return p.label; } },
+    { h: "Spent", w: 14, money: true, sum: false, fn: function(p){ return p.spend; } },
+    { h: "Orders", w: 9, num: true, fn: function(p){ return p.orders; } },
+    { h: "Budget", w: 14, money: true, fn: function(p){ return p.budget; } },
+    { h: "Left (or over, in red)", w: 22, money: true, fn: function(p){ return p.budget == null ? null : p.budget - p.spend; } }
+  ], c.periods);
+  for(var i = 0; i < c.periods.length; i++){ var cl = ws.getCell(5 + i, 5); if(typeof cl.value === "number" && cl.value < 0) cl.font = { color: { argb: "FFC0392B" }, bold: true }; }
+  var r0 = 5 + c.periods.length + 1;
+  var pvTo = c.pv.filter(function(x){ return !x.filled; }).length;
+  ws.getCell(r0, 1).value = "Weekly budget"; ws.getCell(r0, 2).value = c.weekly || "Not set"; if(c.weekly) ws.getCell(r0, 2).numFmt = GBP;
+  ws.getCell(r0 + 1, 1).value = "Price varies still to price"; ws.getCell(r0 + 1, 2).value = pvTo;
+  ws.getCell(r0 + 2, 1).value = "Biggest supplier, last year"; ws.getCell(r0 + 2, 2).value = c.suppliers.length ? c.suppliers[0].name + " (" + money(c.suppliers[0].year) + ")" : "None yet";
+  [r0, r0 + 1, r0 + 2].forEach(function(r){ ws.getCell(r, 1).font = { bold: true, color: { argb: NAVY } }; });
+  ws.getCell(r0 + 4, 1).value = "A “Price varies” item counts once its price is filled in on the Costing page (see the Price varies tab).";
+  ws.getCell(r0 + 4, 1).font = { italic: true, size: 9, color: { argb: "FF5A6270" } };
+  // Spend over time
+  ws = wb.addWorksheet("Spend over time", { views: [{ state: "frozen", ySplit: 4, showGridLines: false }] });
+  title(ws, "Spend over time", "Each week is the 7 days up to its date. Each month is a calendar month (this month so far last).");
+  table(ws, 4, 1, [{ h: "Week to", w: 14, date: true, fn: function(w){ return w.end; } }, { h: "Spent", w: 14, money: true, fn: function(w){ return w.spend; } },
+    { h: "Weekly budget", w: 14, money: true, sum: false, fn: function(){ return c.weekly || null; } }], c.weeks, { total: true });
+  table(ws, 4, 5, [{ h: "Month", w: 14, fn: function(m){ return m.from.toLocaleString("en-GB", { month: "long", year: "numeric" }); } }, { h: "Spent", w: 14, money: true, fn: function(m){ return m.spend; } }], c.months);
+  ws.getColumn(4).width = 4;
+  // By supplier
+  ws = wb.addWorksheet("By supplier", { views: [{ state: "frozen", ySplit: 4 }] });
+  var yearTotal = c.suppliers.reduce(function(t, x){ return t + x.year; }, 0);
+  title(ws, "Spend by supplier", "The last year, biggest first.");
+  table(ws, 4, 1, [
+    { h: "Supplier", w: 28, fn: function(x){ return x.name; } },
+    { h: "Last week", w: 13, money: true, fn: function(x){ return x.week; } }, { h: "Last month", w: 13, money: true, fn: function(x){ return x.month; } },
+    { h: "Last quarter", w: 13, money: true, fn: function(x){ return x.quarter; } }, { h: "Last year", w: 13, money: true, fn: function(x){ return x.year; } },
+    { h: "Share of year", w: 12, pct: true, fn: function(x){ return yearTotal ? x.year / yearTotal : 0; } },
+    { h: "Orders", w: 9, num: true, fn: function(x){ return x.orders; } },
+    { h: "Last order", w: 14, date: true, fn: function(x){ return new Date(x.last); } }
+  ], c.suppliers, { total: true, filter: true });
+  // By item
+  ws = wb.addWorksheet("By item", { views: [{ state: "frozen", ySplit: 4 }] });
+  title(ws, "Spend by item", "The last year, biggest first. A Price varies item counts only once its price is filled in.");
+  table(ws, 4, 1, [
+    { h: "Item", w: 34, fn: function(x){ return x.name; } }, { h: "Supplier", w: 24, fn: function(x){ return x.supplier; } },
+    { h: "Times ordered", w: 13, num: true, fn: function(x){ return x.times; } }, { h: "Qty ordered", w: 12, num: true, fn: function(x){ return Math.round(x.qty * 1000) / 1000; } },
+    { h: "Last month", w: 13, money: true, fn: function(x){ return x.month; } }, { h: "Last quarter", w: 13, money: true, fn: function(x){ return x.quarter; } },
+    { h: "Last year", w: 13, money: true, fn: function(x){ return x.year; } }, { h: "Price varies", w: 12, fn: function(x){ return x.pv ? "Yes" : ""; } }
+  ], c.items, { total: true, filter: true });
+  // Orders
+  ws = wb.addWorksheet("Orders", { views: [{ state: "frozen", ySplit: 4 }] });
+  title(ws, "Orders", "Every order saved in the last year, newest first.");
+  table(ws, 4, 1, [
+    { h: "Date", w: 14, date: true, fn: function(o){ return new Date(o.date); } }, { h: "Supplier", w: 26, fn: function(o){ return supplierDisplayName(o.supplier || "Unassigned"); } },
+    { h: "Items", w: 8, num: true, fn: function(o){ return (o.items || []).length; } },
+    { h: "Order total", w: 13, money: true, fn: function(o){ return isFinite(Number(o.total)) ? Number(o.total) : null; } },
+    { h: "Price varies priced", w: 17, money: true, fn: function(o){ return pvFilledTotal(o) || null; } },
+    { h: "Price varies to price", w: 18, num: true, fn: function(o){ return (o.items || []).filter(function(i){ return i.priceVaries && !pvFilled(i); }).length || null; } },
+    { h: "Spent", w: 13, money: true, fn: function(o){ return orderSpend(o); } }
+  ], c.orders, { total: true, filter: true });
+  // Price varies
+  ws = wb.addWorksheet("Price varies", { views: [{ state: "frozen", ySplit: 4 }] });
+  title(ws, "Price varies", "Items ordered one way and charged another. Fill in the price on the Costing page; still-to-price ones are first.");
+  table(ws, 4, 1, [
+    { h: "Ordered", w: 14, date: true, fn: function(x){ return new Date(x.order.date); } }, { h: "Supplier", w: 24, fn: function(x){ return supplierDisplayName(x.order.supplier || ""); } },
+    { h: "Item", w: 30, fn: function(x){ return x.line.name || ""; } }, { h: "Qty", w: 8, num: true, fn: function(x){ return x.line.qty; } },
+    { h: "kg", w: 9, num: true, fn: function(x){ return x.line.pvKg; } }, { h: "£ per kg", w: 11, money: true, sum: false, fn: function(x){ return x.line.pvPerKg; } },
+    { h: "Total", w: 12, money: true, fn: function(x){ return x.filled ? Number(x.line.pvTotal) : null; } },
+    { h: "Status", w: 14, fn: function(x){ return x.filled ? "Priced" : "To price"; } },
+    { h: "Priced on", w: 14, date: true, fn: function(x){ return x.line.pvAt ? new Date(x.line.pvAt) : null; } },
+    { h: "Priced by", w: 16, fn: function(x){ return x.line.pvBy || ""; } }
+  ], c.pv, { total: true, filter: true });
+  return wb;
+}
+var costingsExportBusy = false;
+function exportCostingsSpreadsheet(){
+  if(costingsExportBusy) return;
+  if(typeof ExcelJS === "undefined"){ toast("C428", "Excel library failed to load — check your connection and try again"); return; }
+  var name = costingsFilename();
+  costingsExportBusy = true;
+  buildCostingsWorkbook().xlsx.writeBuffer().then(function(buffer){
+    if(window.desktopCostings && typeof window.desktopCostings.save === "function"){
+      return window.desktopCostings.save(new Uint8Array(buffer), name).then(function(res){
+        if(res && res.ok) toast("A114", 'Saved "' + name + '" to Documents › costings.', 5000);
+        else { toast("C499", "Couldn't save to Documents › costings (" + (res && res.error ? res.error : "unknown error") + "), so it was downloaded instead."); downloadBufferAsFile(buffer, name); }
+      });
+    }
+    downloadBufferAsFile(buffer, name);
+  }).catch(function(err){
+    toast("C499", "Couldn't make the costings spreadsheet (" + (err && err.message ? err.message : "unknown error") + ").");
+  }).then(function(){ costingsExportBusy = false; });
+}
+// the first time the app opens each day: desktop saves to Documents › costings; the web app and iPads download it.
+// A desktop app whose installer is older than 1.2.5 has no costings folder yet, so it skips this (Export still works).
+function maybeSaveDailyCostings(){
+  var today = costingYmd();
+  if(!state.meta || state.meta.lastCostingsSaveOn === today) return;
+  if(!(state.orders || []).length) return;
+  var desktop = !!window.desktopSync, bridge = window.desktopCostings && typeof window.desktopCostings.save === "function";
+  if(desktop && !bridge) return;
+  if(typeof ExcelJS === "undefined") return; // tries again next time the app opens
+  if(maybeSaveDailyCostings.busy) return;
+  maybeSaveDailyCostings.busy = true;
+  var name = costingsFilename();
+  function done(){ state.meta.lastCostingsSaveOn = today; persist(); } // only once it is saved, so a failed day tries again next time
+  buildCostingsWorkbook().xlsx.writeBuffer().then(function(buffer){
+    if(bridge) return window.desktopCostings.save(new Uint8Array(buffer), name).then(function(res){
+      if(res && res.ok) done();
+      else toast("C499", "Couldn't save today's costings spreadsheet to Documents › costings (" + (res && res.error ? res.error : "unknown error") + "). The app tries again next time it opens; Export to spreadsheet on Costing still works.", 9000);
+    });
+    done(); // the web app and iPads: downloaded once a day, even if the download is turned down
+    downloadBufferAsFile(buffer, name);
+  }).catch(function(){
+    toast("C499", "Couldn't make today's costings spreadsheet. The app tries again next time it opens; Export to spreadsheet on Costing still works.", 9000);
+  }).then(function(){ maybeSaveDailyCostings.busy = false; });
 }
 
 /* ============================================================
@@ -7905,6 +8288,7 @@ function renderOrdersSummary(){
 function jumpToSupplierMissingPrice(supplierName){
   if(!supplierName) return;
   setOrdersTickedOnly(false); // 2.0.3 — the item it jumps to may not be ticked
+  if(typeof setOrdersPriceVariesOnly === "function") setOrdersPriceVariesOnly(false); // 1.2.5
   ordersSupplierFilter = supplierName;
   var filterSel = document.getElementById("orders-supplier-filter");
   if(filterSel){ // 1.2.4 — the list shows one spelling per supplier: pick that one
@@ -8280,14 +8664,17 @@ function renderOrderItemsTable(o){
   if(!items.length) return '';
   return '<table class="order-items-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit £</th><th class="num">Line £</th></tr></thead><tbody>' +
     items.map(function(i){
-      var pv = !!i.priceVaries;
+      var pv = !!i.priceVaries, done = pvFilled(i); // 1.2.5 — a Price varies line shows its price once it is filled in on Costing
+      var unit = !pv ? v2MoneyOrDash(i.price) : done && i.pvKg != null && i.pvPerKg != null ? esc(String(i.pvKg)) + ' kg × ' + money(i.pvPerKg) : done ? '<span class="hint">price varies</span>' : '<span class="hint">to be set (on Costing)</span>';
       return '<tr' + (pv ? ' class="pv"' : '') + '><td>' + esc(i.name || "") + '</td>' +
         '<td class="num">' + esc(String(i.qty == null ? "" : i.qty)) + '</td>' +
-        '<td class="num">' + (pv ? '<span class="hint">to be set</span>' : v2MoneyOrDash(i.price)) + '</td>' +
-        '<td class="num">' + (pv ? '<span class="hint">—</span>' : v2MoneyOrDash(i.lineTotal)) + '</td></tr>';
+        '<td class="num">' + unit + '</td>' +
+        '<td class="num">' + (!pv ? v2MoneyOrDash(i.lineTotal) : done ? money(Number(i.pvTotal)) : '<span class="hint">—</span>') + '</td></tr>';
     }).join("") +
-    '</tbody><tfoot><tr><td colspan="3">Total' + (items.some(function(i){ return i.priceVaries; }) ? ' <span class="hint">(price-varies items not counted)</span>' : '') + '</td><td class="num">' + v2MoneyOrDash(o.total) + '</td></tr></tfoot></table>';
+    '</tbody><tfoot><tr><td colspan="3">Total' + (items.some(function(i){ return i.priceVaries && !pvFilled(i); }) ? ' <span class="hint">(price-varies items not counted until priced)</span>' : '') + '</td><td class="num">' + v2MoneyOrDash(orderSpendOrTotal(o)) + '</td></tr></tfoot></table>';
 }
+// 1.2.5 — the sent total plus any Price varies prices filled in since (the sent total alone when none are)
+function orderSpendOrTotal(o){ var add = pvFilledTotal(o); if(!add) return o.total; var t = Number(o.total); return (isFinite(t) ? t : 0) + add; }
 function v2MoneyOrDash(v){ var n = (v === null || v === undefined || v === "") ? NaN : Number(v); return isFinite(n) ? money(n) : '<span class="hint">—</span>'; }
 // 2.0.1 — each order folds: the newest is open, older ones are one line (date, supplier, items, total)
 function renderOrderCard(o, locked, open){
@@ -8298,7 +8685,7 @@ function renderOrderCard(o, locked, open){
       '<span class="order-date">'+esc(formatOrderDateLong(d))+'</span>' +
       '<span class="order-supplier">'+esc(o.supplier)+'</span>' +
       '<span class="order-count">'+n+' item'+(n===1?'':'s')+'</span>' +
-      '<span class="order-total">'+v2MoneyOrDash(o.total)+'</span>' +
+      '<span class="order-total">'+v2MoneyOrDash(orderSpendOrTotal(o))+'</span>' +
     '</summary>' +
     '<div class="order-card-body">' +
       renderOrderItemsTable(o) + // 2.0.0 — a table to read; the email text is kept, folded, below it
@@ -8821,7 +9208,7 @@ function renderOrders(){
     // V5.7.11 — ignores capitals/spaces, like the rest of the app's supplier
     // matching: items saved as "SAVONA" now show under a "Savona" record.
     var matchesSupplier = !ordersSupplierFilter || sameSupplier(i.supplier || "Unassigned", ordersSupplierFilter); // 1.2.4 — every spelling
-    return matchesSearch && matchesSupplier && (!ordersTickedOnly || i.orderChecked); // 2.0.3 — "Ticked only"
+    return matchesSearch && matchesSupplier && (!ordersTickedOnly || i.orderChecked) && (!ordersPriceVariesOnly || i.priceVaries); // 2.0.3 — "Ticked only"; 1.2.5 — "Price varies"
   });
 
   if(state.items.length === 0){
@@ -8829,7 +9216,9 @@ function renderOrders(){
     return;
   }
   if(items.length === 0){
-    wrap.innerHTML = ordersTickedOnly && !state.items.some(function(i){ return i.orderChecked; })
+    wrap.innerHTML = ordersPriceVariesOnly && !state.items.some(function(i){ return i.priceVaries; })
+      ? '<div class="empty-state"><h3>No Price varies items</h3><p>Tick Price varies on an item that is charged differently from how it is ordered (for example ordered each, charged by the kg), or turn off "Price varies" to see every item.</p></div>'
+      : ordersTickedOnly && !state.items.some(function(i){ return i.orderChecked; })
       ? '<div class="empty-state"><h3>Nothing ticked yet</h3><p>Tick items to order them, or turn off "Ticked only" to see every item.</p></div>'
       : '<div class="empty-state"><h3>No items match</h3><p>Try a different search, clear the supplier filter, or turn off "Ticked only".</p></div>';
     return;
@@ -9170,6 +9559,17 @@ function setOrdersTickedOnly(on){ // sets the filter and its button together (do
 }
 document.getElementById("orders-ticked-only").addEventListener("click", function(){
   setOrdersTickedOnly(!ordersTickedOnly);
+  renderOrders();
+});
+// 1.2.5 — per Simon: "Price varies", next to Ticked only: just the items set to Price varies (a view filter)
+var ordersPriceVariesOnly = false;
+function setOrdersPriceVariesOnly(on){
+  ordersPriceVariesOnly = !!on;
+  var b = document.getElementById("orders-pv-only");
+  if(b){ b.setAttribute("aria-pressed", ordersPriceVariesOnly ? "true" : "false"); b.classList.toggle("on", ordersPriceVariesOnly); }
+}
+document.getElementById("orders-pv-only").addEventListener("click", function(){
+  setOrdersPriceVariesOnly(!ordersPriceVariesOnly);
   renderOrders();
 });
 document.getElementById("orders-supplier-filter").addEventListener("change", function(e){
@@ -11086,6 +11486,7 @@ function mergeSharedRecords(fileRecs){
       var after = sharedLocalRecords()[key];
       base[key] = { l: after ? after.fp : L.fp, f: F.fp };
     } else if(fChanged && lChanged){
+      if(kind === "order" && F.rec && F.rec.order && mergeOrderPrices(L.obj, F.rec.order)) res.updated++; // 1.2.5 — keep both computers' Price varies prices
       res.conflicts.push(L.rec.name || (L.rec.order && (L.rec.order.supplier + " " + String(L.rec.order.date).slice(0, 10))) || key);
     }
   });
@@ -12225,7 +12626,12 @@ function mergeBackupOrders(list){
   var sd = state.meta.sharedDeleted || {}, sb = state.meta.sharedBase || {}, del = state.meta.deletedOrderIds || {};
   var cb = (state.meta.cloud && state.meta.cloud.base) || {};
   (Array.isArray(list) ? list : []).forEach(function(o){
-    if(!o || typeof o !== "object" || typeof o.id !== "string" || !o.id || have[o.id]) return;
+    if(!o || typeof o !== "object" || typeof o.id !== "string" || !o.id) return;
+    if(have[o.id]){ // 1.2.5 — already here: only Price varies prices filled in on the backup's copy are taken
+      var mine = state.orders.filter(function(x){ return x && x.id === o.id; })[0];
+      if(mine && Array.isArray(o.items) && mergeOrderPrices(mine, o)) res.priced = (res.priced || 0) + 1;
+      return;
+    }
     var ok = typeof o.supplier === "string" && o.supplier.trim() && typeof o.date === "string" && !isNaN(new Date(o.date).getTime()) &&
       Array.isArray(o.items) && o.items.every(function(it){ return it && typeof it === "object" && typeof it.name === "string" && (it.qty == null || typeof it.qty === "number" || typeof it.qty === "string"); });
     if(!ok){ res.skipped++; return; }
@@ -14633,6 +15039,7 @@ var FULL_BACKUP_KIND = "Kitchen Ledger full backup";
 function backupJsonText(){
   var copy = {}; Object.keys(state).forEach(function(k){ if(k !== "fullBackup") copy[k] = state[k]; });
   copy.recipeDetails = recipeDetailsForBackup();
+  copy.costings = costingsForBackup(); // 1.2.5 — a summary to read; restoring never reads it back
   copy.fullBackup = { kind: FULL_BACKUP_KIND, format: 1, appVersion: APP_VERSION, made: new Date().toISOString(), computer: supportComputerState(), settings: null };
   return JSON.stringify(copy, null, 2);
 }
@@ -20319,6 +20726,7 @@ document.getElementById("zero-qty-go-back").addEventListener("click", function()
   ordersSearch = "";
   ordersSupplierFilter = "";
   setOrdersTickedOnly(false); // 2.0.3
+  if(typeof setOrdersPriceVariesOnly === "function") setOrdersPriceVariesOnly(false); // 1.2.5
   var srch = document.getElementById("orders-search"); if(srch) srch.value = "";
   var tabBtn = document.querySelector('.tab-btn[data-tab="orders"]');
   if(tabBtn) tabBtn.click();
@@ -20861,7 +21269,7 @@ function restoreEverything(text, fileName, hint){
   window.__testSetupReload = true; // nothing from the old data is saved from here on (nor on the way out)
   clearTimeout(autoExportTimer); clearTimeout(supplierOrdersSyncTimer); clearTimeout(menuBackupSyncTimer);
   freezeAppStorage();
-  var next = {}; Object.keys(b).forEach(function(k){ if(k !== "recipeDetails" && k !== "fullBackup") next[k] = b[k]; });
+  var next = {}; Object.keys(b).forEach(function(k){ if(k !== "recipeDetails" && k !== "fullBackup" && k !== "costings") next[k] = b[k]; }); // 1.2.5 — costings
   var before = {};
   var putBack = function(){ // the app data and this computer's details, back as they were
     try{
@@ -21046,7 +21454,7 @@ document.getElementById("btn-test-load-zip").addEventListener("click", function(
     if(!r.ok){ hint.textContent = "Couldn't use that zip: " + (r.error || "it couldn't be opened") + "."; return; }
     var next = null; try{ next = JSON.parse(r.backupText); }catch(e){}
     if(!next || typeof next !== "object" || !Array.isArray(next.items)){ hint.textContent = "The app backup in that zip can't be read, so nothing was changed."; return; }
-    delete next.recipeDetails; delete next.fullBackup; // 1.0.0
+    delete next.recipeDetails; delete next.fullBackup; delete next.costings; // 1.0.0; 1.2.5
     var who = r.madeBy || (r.computer && r.computer[COMPUTER_NAME_KEY]) || "the computer that sent it";
     var notIn = []; if(!r.files.ledger) notIn.push("the ledger"); if(!r.files.masterOrderFile) notIn.push("the Master Order File");
     testZipLoaded = { r: r, next: next, who: who };
@@ -23358,6 +23766,7 @@ startStep(startSecurityTimer);
 startStep(applyBackupFlashState);
 startStep(maybeShowWeeklyBackupModal);
 startStep(maybeRunDailyAutoBackup);
+startStep(function(){ setTimeout(function(){ try{ maybeSaveDailyCostings(); }catch(e){} }, 20000); }); // 1.2.5 — after the app has settled
 setInterval(applyBackupFlashState, 5*60*1000);
 window.addEventListener("focus", applyBackupFlashState);
 
@@ -23699,7 +24108,10 @@ window.addEventListener("focus", applyBackupFlashState);
           }
           if (!l && b && !b.deleted) return; // deleted here: the deletion goes up below
           if (l && l.fp === r.fp) { base[k] = { fp: r.fp, nk: l.nk }; changed = true; return; } // already the same
-          if (l && (!b || b.deleted || l.fp !== b.fp)) { conflicts++; return; } // changed here too: this device's version goes up below
+          if (l && (!b || b.deleted || l.fp !== b.fp)) { // changed here too: this device's version goes up below
+            if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
+            conflicts++; return;
+          }
           applyRemote(r, l); applied++; changed = true;
           base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) };
         });
@@ -23835,12 +24247,26 @@ window.addEventListener("focus", applyBackupFlashState);
           if (x && x.stale) return;
           err.style.color = "#b91c1c";
           err.textContent = x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
-            : x.status === 400 ? "That email and password didn't match. Check them and try again." : "Couldn't reach the online copy. Check the internet connection and try again.";
+            : x.status === 400 ? "That email and password didn't match. Check them and try again."
+            : x.status >= 500 ? "The online copy had a problem on its side, so you weren't signed in. Your internet is working. Try again later; if it keeps happening, send the Details line below to support."
+            : "Couldn't reach the online copy. Check the internet connection and try again."; // 1.2.5 — a server error isn't the internet
           // 1.0.7 sign-in fix — the technical reason, under the friendly text and in the error log, so a failed sign-in can be diagnosed
           if (!x.other) {
             var why = signInDetail(x, form.p.value), small = document.createElement("span");
             small.style.cssText = "display:block;margin-top:6px;color:#666;font-size:12px;word-break:break-word";
             small.textContent = "Details: " + why; err.appendChild(small);
+            // 1.2.5 — "Database error granting user" from a computer whose installed app is older than 1.2.5: that app
+            // sends its name with © to the server, which can't store it. Say exactly what fixes it.
+            if (x.status >= 500 && /granting user/i.test(why) && window.desktopApp && window.desktopApp.getVersion) {
+              Promise.resolve(window.desktopApp.getVersion()).then(function (v) {
+                var p = String(v || "").split(".").map(Number), old = !(p[0] > 1 || (p[0] === 1 && (p[1] > 2 || (p[1] === 2 && p[2] >= 5))));
+                if (!old) return;
+                var tip = document.createElement("span");
+                tip.style.cssText = "display:block;margin-top:6px;color:#b45309;font-size:12.5px";
+                tip.textContent = "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again.";
+                err.appendChild(tip);
+              }, function () {});
+            }
             try { console.error("Online copy sign-in failed: " + why); } catch (e2) {}
           }
         });
