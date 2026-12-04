@@ -1,14 +1,14 @@
 {
-  "version": "1.2.5",
+  "version": "1.2.6",
   "minApp": "1.0.6",
-  "sha256": "2d13039a0b3ea8fc7e4e7fcb3942d95a5ee05543dfa43c989b2217a17de1e5dd",
-  "notes": "Costing: choose which 4 totals show, from the last day, week, 2 weeks, month, quarter, 6 months, 9 months or year; beyond a quarter the graph shows each month. A Price varies tile and list: fill in what a Price varies item came to (kg × £ per kg, or the total from the invoice). It is saved on the order, counts in Costing and shows in Past orders. Export to spreadsheet makes a costings workbook (Summary, Spend over time, By supplier, By item, Orders, Price varies), and the app saves one in Documents › costings the first time it opens each day (Settings › Where files are shows the folder; the web app and iPads download it). Every JSON backup holds a costings summary too. Order Sheet: a Price varies switch next to Ticked only. Fixed: signing in to the online copy from the desktop app failed with “Database error granting user”, because the app’s name (with ©) went out with every sign-in; install the 1.2.5 app on each computer for this fix.",
-  "sig": "lbq0xh8EBeWOSmnDM/0CtKMeeWX3QbOxq7T2UD9Phr/mKgDpl8MIEcbEYDRhjojzhxPXH9BHMFf5NHRJXLjMBw==",
-  "page": "index-1.2.5.html",
+  "sha256": "5871980ae64489d270e34361aafbe479b74008a2a4c3ffd3e0e1feb2a2e6ef8e",
+  "notes": "Settings is now in the menu down the left, under Costing (and in the app menu, ⌘, or Ctrl+,). Costing: the Price varies list starts closed; click its heading or the “to price” tile to open it. Order Sheet: Jump to supplier on “Items missing a price” shows only that supplier’s items with no price; each one drops off once it has a price, then the full list comes back. Costings spreadsheet: Date from and Date to for each period on Summary, only weeks with spend on Spend over time, the dates in the Orders heading, and money columns centred on every tab. The app also has a security policy now, so the window can’t run code from anywhere else.",
+  "sig": "zgb44qhuWhc1Q4miUs9SSKHYtYvUo3j5I6Gx7ua1LScGBjc+4qpqaFrHNwzGE5/z2Jf2hwYhSYxMaLYLXbDUAg==",
+  "page": "index-1.2.6.html",
   "guides": {
-    "Complete-Guide.pdf": "914e634b22c8ed5778892f684e788315bab5bd0c14fbf03b51daf46989397c56",
-    "Quick-Guide.pdf": "c6cc46d1bbe74a6068244b2eb285f2524d1c4cfaa189891d28bee7c7cb3dc994",
-    "When-Something-Goes-Wrong.pdf": "bf5ce702c3133bd4c0302cecdb04b5137e337d5794eb1789d487283e98b7d377"
+    "Complete-Guide.pdf": "50f7e443429b3804e9b089a7f3e5592da079e3f56ca3b5945e5e75acd1ffc162",
+    "Quick-Guide.pdf": "31cdf6a2484e9daadb4855fc2a5d6dc1731285cf424b7638ed93cfe6dd187d84",
+    "When-Something-Goes-Wrong.pdf": "bd3c5d45bb64e7ca72df248263797c583d5ed115531a8fd69f97713b8ad03fc8"
   },
-  "guidesSig": "elkg7fsbsj8hHvdpT1J0U8U9hNO7WsgP4IzpG39GVZKN8S3ZW2PUyuOc6xMRLgwcuu18ERoY1f66nB4lJiSfCg=="
+  "guidesSig": "UshUkjEwzdE2lzYeTprqRF8EGrKLaBKg/vO87ZeSdndlyn1UCzcR7o2aw8FXqA3ajkNZbuLjnZER7Nbbm0JSDg=="
 }
