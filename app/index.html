@@ -1570,6 +1570,9 @@ table.order-items-table{ width:100%; max-width:820px; border-collapse:collapse; 
 table.order-items-table th{ text-align:left; font-size:11.5px; font-weight:600; color:var(--ink-muted); padding:6px 8px; border-bottom:1px solid var(--border); }
 table.order-items-table td{ padding:6px 8px; border-bottom:1px solid var(--border-soft); }
 table.order-items-table .num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+/* 1.2.7 — per Simon: every column of money amounts is centred (heading and cells), on every tab, like the costings spreadsheet */
+table th.money, table td.money{ text-align:center !important; }
+table td.money input.cell-input.num-in, table td.money input[type="number"]{ text-align:center; }
 table.order-items-table tr.pv td:first-child{ color:var(--ink-muted); }
 table.order-items-table tfoot td{ font-weight:700; border-bottom:0; padding-top:9px; }
 .order-text-fold{ margin-top:10px; }
@@ -4667,7 +4670,7 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
    ============================================================ */
-var APP_VERSION = "1.2.6";
+var APP_VERSION = "1.2.7";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4677,6 +4680,7 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.7", note: "Online copy: things deleted on this computer are never brought back, and an item or saved order that is already here (the same item under another spelling of its supplier, like CHEQUERS_KITCHEN and CHEQUERS.KITCHEN, or an order with the same supplier, day, items and total) is not added twice. When a computer first joins the online copy, or after Restore everything, a box shows what the online copy has that this computer doesn\u2019t: Add them, or Keep this computer\u2019s data. The error log notes each join. After updating, the app tidies up once (a backup is saved first): doubled saved orders and doubled items go, and on a computer that got back things it had deleted, those go too. It may ask one or two Keep or Remove questions, then shows Tidy complete with what was removed. Costing: weeks with nothing spent are left out of the graph. Money columns are centred on every tab." },
   { version: "1.2.6", note: "Settings is now in the menu down the left, under Costing (and in the app menu, \u2318, or Ctrl+,). Costing: the Price varies list starts closed; click its heading or the \u201cto price\u201d tile to open it. Order Sheet: Jump to supplier on \u201cItems missing a price\u201d shows only that supplier\u2019s items with no price; each one drops off once it has a price, then the full list comes back. Costings spreadsheet: Date from and Date to for each period on Summary, only weeks with spend on Spend over time, the dates in the Orders heading, and money columns centred on every tab. The app also has a security policy now, so the window can\u2019t run code from anywhere else." },
   { version: "1.2.5", note: "Costing: choose which 4 totals show, from the last day, week, 2 weeks, month, quarter, 6 months, 9 months or year; beyond a quarter the graph shows each month. A Price varies tile and list: fill in what a Price varies item came to (kg \u00d7 \u00a3 per kg, or the total from the invoice). It is saved on the order, counts in Costing and shows in Past orders. Export to spreadsheet makes a costings workbook (Summary, Spend over time, By supplier, By item, Orders, Price varies), and the app saves one in Documents \u203a costings the first time it opens each day (Settings \u203a Where files are shows the folder; the web app and iPads download it). Every JSON backup holds a costings summary too. Order Sheet: a Price varies switch next to Ticked only. Fixed: signing in to the online copy from the desktop app failed with \u201cDatabase error granting user\u201d, because the app\u2019s name (with \u00a9) went out with every sign-in; install the 1.2.5 app on each computer for this fix." },
   { version: "1.2.4", note: "Order Sheet: no Supplier column (each supplier has its own heading); the \u2195 Move box now moves an item to another supplier as well as another sub-heading. Suppliers spelt differently (CHEQUERS_KITCHEN and CHEQUERS.KITCHEN) are now one. Recipes: a Sort choice (newest first, by code, A\u2013Z), and the list scrolls on its own so the recipe you pick stays on screen. Ledger check: a Batch Recipe that is in twice can be tidied, keeping the copy on the Order Sheet. Settings \u203a Advanced: disconnect this computer from the online copy. With the 1.2.4 installer, Help\u2019s guides update themselves with every update, even with no internet." },
@@ -5789,6 +5793,238 @@ function tidyBatchSupplierDuplicatesV624(){
   }
   return (res.moved || res.removed || res.suppliers) ? res : null;
 }
+// 1.2.7 — per Simon (London's order sheet, 6 Dec): the online copy brought back saved orders that were
+// already here (a second copy with another id) and items under a second spelling of their supplier
+// (CHEQUERS_KITCHEN next to CHEQUERS.KITCHEN). Once, after updating: an order with the same supplier, day,
+// items and total as an older one is removed (the oldest is kept), and an item that is the same name under
+// another spelling of its supplier is folded into the one under the Suppliers-tab spelling (the newer price
+// is kept, recipes point at the one kept). Deleted the normal way, so the ledger and the online copy drop
+// them too. Nothing else is touched. Running it again finds nothing more to do.
+// 1.2.7 — London (the Office Computer): what came back when it first joined the online copy on 4 Dec 2026.
+// Items that weren't there on 3 Dec and had been deleted before, the old names of items renamed since, and
+// four recipes deleted before. Matched by this computer's id or the online copy's id, so it only acts where
+// they are; anywhere else it finds nothing. Worked out from London's 3 and 5 Dec backups. "ask" are two
+// items London is asked about (do you still order it?).
+var LONDON_FIX_V127 = {"items":[["item_xi05gywc44yw","item_8a085f3f-6781-4903-839b-1fc9c865ce1a"],["item_nvhbc5i044yw","item_2a0690bd-4ad8-4db8-9673-a7d9ec2bcc02"],["item_40udbxxg44yw","item_bbcf94b6-3359-4d8e-bfc2-8967ec337a42"],["item_a8oqmksg44yw","item_c562617c-4882-4314-8bf9-121ffe993cfa"],["item_22iie26q44yw","item_f361dc1f-1773-4218-b48e-559862edd6af"],["item_uv0d48nq44yw","item_7e2c7615-52ed-4d32-93c8-d3986f0792ce"],["item_nrzi47gr44yw","item_18d1b229-ebf9-463a-9f77-4d8c37aaf490"],["item_xg3aza1644yw","item_776ffdff-8fb4-4676-9fec-6fab893b3267"],["item_maqicpp744yw","item_c3a7e001-1842-49bb-a88b-0c571136d2a0"],["item_1n9p4ou544yw","item_f0069270-a9fd-4f10-aaa2-64667ee26c4f"],["item_79hjjxcp44yw","item_4f88ced0-165c-43db-82af-68a2b65edb89"],["item_qi7d3adu44yw","item_655c98e2-847b-4fa2-b025-6b9ffb491831"],["item_cgxfdodj44yw","item_fdbbaeb7-9cdd-43fe-bfe7-82487a4b2c72"],["item_6hd5h3td44yw","item_ac9c8f5e-8a9c-4618-95d7-f6960e8e771d"],["item_jwbvvkdn44yw","item_13ffa2fa-141d-47f2-953d-2b1bf01d2287"],["item_uc7c2fzh44yw","item_55fa710c-0e3f-48ec-92e6-7e2e2ed9d7dc"],["item_6i7v54yc44yw","item_414fa5e0-addf-408b-ad0b-43cfc77721ca"],["item_v6zrc7z344yw","item_9f382632-8461-4e7e-8a70-549c08de4746"],["item_v3g6kfmo44yw","item_e6f52acf-7759-4d35-bf3a-221091ca61a7"],["item_a5br9jnv44yw","item_ae49b900-8ad8-40b0-bb3a-ef17315105a3"],["item_9oqsqepx44yw","item_10936cc4-3b09-436d-ad99-607b0406659d"],["item_oq2rs0lg44yw","item_0f8d2531-b36d-4100-8ce6-3855eaa99f4d"],["item_farhkmk244yw","item_b684ac29-090d-4161-b717-4e9af288d76e"],["item_p5q4ewek44yw","item_9c95149f-2187-4139-8205-6d743d3f48e5"],["item_hicqj6wx44yw","item_836e3e7a-fce5-4e97-9f41-33eb416c3225"],["item_xh6k2o9x44yw","item_5aa7a93d-107e-4aef-ad8e-615e6f606070"],["item_i5mungpa44yw","item_40c04b63-e50c-47c9-b2ad-94932f613865"],["item_0d0oprsu44yw","item_6c43e53e-ee60-4825-abc6-d57e5b7588e8"],["item_a7yi0hy844yw","item_2f89349f-eb5f-4035-be07-fe12f09c9a66"],["item_jln9tbnb44yw","item_ea134e6c-1f12-41c6-b709-ee52a1b94055"],["item_gy14n9uw44yw","item_18e4bf3e-3432-40d7-b135-bca386742434"],["item_o8di1syn44yw","item_c1691c99-df54-46e2-8a8b-31d55b607e96"],["item_4tn40d2r44yw","item_04bee3bc-a1a2-4952-9503-87728a20c5db"],["item_onuy8htu44yw","item_4040897c-68f3-4ca7-9b2d-d442485531f9"],["item_5kfrx3t144yw","item_cea47711-d8a7-4781-84a5-054cbef3e9b8"],["item_edp5x6p644yw","item_f34b9653-6ac9-4640-9f1f-721adaa05514"],["item_cirb3tem44yw","item_8240a379-a068-413d-8f37-1948d451a31b"],["item_5pxku3zm44yw","item_e2cf3ead-a495-40c2-bbb2-e9c1211a8be6"],["item_mwsqso4344yw","item_0f299b07-990f-44e3-b571-d88dc630e6dc"],["item_cztp77pw44yw","item_4f9c5698-cf81-4744-b786-09388cf52dcb"],["item_cpguf7qj44yw","item_54dcd5df-fbe2-450d-98dd-5d56f268fd61"],["item_a97cc5f244yw","item_05e89cfc-cd03-4c01-b48b-67149a1c4c9f"],["item_spgu813h44yw","item_557c8e5f-27b0-4aff-9f45-2c81f9ad01b4"],["item_92h4dej844yw","item_4a382e0a-4a43-43fb-a876-c477fd60d576"],["item_8qwsdsr344yw","item_f1aacf66-1c7c-41f6-8834-71e7a4c8391b"],["item_m7hlti3u44yw","item_57372686-706a-4e9e-b04a-a3383835fca3"],["item_xs7ifk8r44yw","item_078fd9d8-925d-4a6e-9b6c-fcc2d639a1d5"],["item_abc10njn44yw","item_6da94191-86e3-425e-966f-0db0769dca63"],["item_u210il7j44yw","item_9770cd11-43fc-4dd1-84c0-16ab0c962f8c"],["item_m53h51b544yw","item_95159b49-ab9f-4f4f-b21a-b2f521f4d7d7"],["item_3foqnrk944yw","item_091fedc8-01cb-4e62-8b06-efed1a12bc36"],["item_37v19vst44yw","item_c36839f3-7dfd-4a87-82ad-16490cc5f14d"],["item_4tovq2ml44yw","item_f3e418f6-c968-4436-860e-83597457d4dd"],["item_a624kr6k44yw","item_045d3f50-d419-44cf-9446-da8b98fec9ff"],["item_5rnlse0o44yw","item_0fa05ead-d8a1-4d95-b81a-1043cb291ecc"],["item_0hg4dpem44yw","item_0382b131-bc8a-48b3-8fe2-804335b62b30"],["item_xv49l9w444yw","item_79f8466b-9ff2-49f0-80f1-f453282f0803"],["item_f9jbeb9544yw","item_be35281a-2e30-48e6-9403-bed1b43ce1cc"],["item_6pqjhsxi44yw","item_2574fd30-92bd-4e91-b524-b478b463125c"],["item_b1ndgrx344yw","item_8b8a5be7-0635-4ab3-989e-ac952798383c"],["item_3n33wnce44yw","item_359ce762-e8a3-4367-8be0-f264c2118127"],["item_ml5sm40444yw","item_8a7ae2b1-edaa-46df-bd0f-10523f254733"],["item_mtcsmbb944yw","item_71cef096-c6ba-46b6-8830-3c5c5e316ce1"],["item_gt8hzd3n44yw","item_9f84165a-6bc2-4e6f-ba0e-6b946d2336f8"],["item_grvvue1x44yw","item_06dcf6d4-3fc9-42f6-b290-7904353ff62c"],["item_trksbj4c44yw","item_688b8afe-6dd5-4b95-be5b-343150c00b65"],["item_0141jyvh44yw","item_82d3b524-ac41-4237-9863-be3285ff041e"],["item_nlqhknly44yw","item_0e24e439-690d-4087-95b3-8cb204bc65ca"],["item_694odyoj44yw","item_32d7a5e5-97d1-4959-9db2-d75a5f99ac11"],["item_utqilgy344yw","item_95aa5796-fd4d-4e80-afdf-608491e8bb36"],["item_2pz9zxqh44yw","item_fe06f8a5-23c9-4320-a242-0d643c6546f0"],["item_o0l3o0pq44yw","item_fe64de9f-8986-41e3-80af-d73c2fb4c8e9"],["item_alf94la444yw","item_9b9efdd1-1fb3-4ecd-be44-4bc834aedf01"],["item_u4zk014844yw","item_a3efdbc6-4b5d-4319-8e92-bacbbff76a8b"],["item_lmup9wjk44yw","item_4ac2757b-0b20-42aa-90e9-e4db44595b5e"],["item_09b22d7v44yw","item_34f6da11-774f-4cc9-aa07-3d857c1929fa"],["item_r7hktd6f44yw","item_90a2fdbb-2f62-4010-8566-221310ce878a"],["item_ttnc754c44yw","item_998f2062-84d0-4308-a69a-8fdae23c4697"],["item_90rqzrem44yw","item_016b3a6b-6f26-4ddd-9051-4bd9d42252d7"],["item_9y13wp3u44yw","item_523bc71d-2e5f-4c5e-8f38-ce26febe9b67"],["item_43hcstdv44yw","item_5c72fc61-1784-48e6-9629-43c2cddaf77b"],["item_5eht736b44yw","item_c229a85e-d9ae-457e-bdc1-4557b4f69c7c"],["item_wwf59kt944yw","item_e0615a8c-33ce-439c-ad04-a96dbc772674"],["item_dl0o5db844yw","item_29656f87-da01-4124-8cff-9d2025f8c5f2"],["item_t9kbalwz44yw","item_8b2d42d4-29c9-4283-ac44-61114cf28a10"],["item_5bnrgzb344yw","item_d06797ad-a988-4dfe-bf98-8c77a0f951e1"],["item_mumtxpgx44yw","item_0b090973-52b8-459d-a84f-4fbbcd324ad2"],["item_ulnr016l44yw","item_9ac9bf8f-77f0-4ec2-b3df-338cfd3a1064"],["item_hp68z9ky44yw","item_28c5088a-de30-4f27-a085-051fb734e510"],["item_0sfsw9v344yw","item_082c746f-9ce7-4353-90e3-bf07e7f93f5c"],["item_oqm7lwsb44yw","item_df3a57ab-edcc-4af4-8d5c-5e9984dc996f"],["item_0lew1c0144yw","item_c4654ade-9169-4d24-932d-dcf97aa1d5bf"],["item_cm4s0afz44yw","item_4819ee4f-02fa-457d-b5b3-a5d4b86cd579"],["item_yz0b22ob44yw","item_faadebfe-b96e-4aec-b0f6-b3c1eefa2ad1"],["item_q7zih1de44yw","item_8931271a-dd3e-43ec-b797-d335ed9cf987"],["item_cdipulp544yw","item_b7736c6e-9fc0-4f86-b813-c676bae8957e"],["item_jj2iz9a744yw","item_ad395c21-e892-4d70-abf7-fb26550931ea"],["item_mj8rwoh944yw","item_ab7e7371-4fe2-459b-a329-1cca3eabe1a5"],["item_zckox7ec44yw","item_9b349461-1ae6-4aa2-b144-635263e43975"],["item_2sq2hkft44yw","item_0e0b53fd-055d-4d23-92a8-c8e0142b0925"],["item_wuzhlrte44yw","item_95361771-6c6d-4f20-8a64-6679e2b8550f"],["item_sytar5d744yw","item_f86e799b-0fab-480a-9c51-bc6d13212784"],["item_0qn8kobw44yw","item_308d93a3-6455-4f23-9482-43988b960c6c"],["item_w172ozht44yw","item_3c30add0-7e37-44d1-89d2-1506cd9eadc3"],["item_vwbexiod44yw","item_a9e4e51d-79c0-4a3c-bef1-c3cd82f1e329"],["item_ddrao8kh44yw","item_78233b73-c830-46ca-8163-a13f3feb4e7f"],["item_rj8f7olu44yw","item_a65df1ae-84a5-4d3e-93df-f9f080616c7e"],["item_9ee2t4zs44yw","item_1f9a7cf3-2896-4d3e-b36d-05951add1a5e"],["item_sftns73844yw","item_375ff018-2ece-44de-bd7c-294142b2e56f"],["item_5zkxh8ko44yw","item_cf22494e-c5f1-448b-82a3-03c2d6e7f173"],["item_3vw0oco444yw","item_0d58d01a-eef3-4a65-8eca-94a9cac5f7a1"],["item_cvf5og4344yw","item_521f33e4-f0ce-4dd2-b65c-4b4f08a2f3ce"],["item_ddsegvk944yw","item_f5aa1b6d-23ec-4827-a052-677f05b65775"],["item_odhqdzmv44yw","item_8abf3694-2541-47d6-92d9-262795c4fa7d"],["item_rov7zpfy44yw","item_ec35410b-5818-4c1b-92c0-06c40a6cda17"],["item_l5j6cqit44yw","item_cfabe86f-937e-4077-9a98-919184d87e91"],["item_69wkpk9n44yw","item_db807a2b-d480-4009-9407-e459d5d77510"],["item_56l9va1344yw","item_6b7f369c-aa73-44a7-b450-e73ced46f8c0"],["item_0z0he3hj44yw","item_64cf886a-aad5-411a-af74-d57ceb9d77fe"],["item_ir4964ln44yw","item_9dd3a06c-6ede-4be2-b75e-9c4853d7dd85"],["item_4qy0egmt44yw","item_e46fcbc8-6593-415d-a2b7-6c07c7aff4f4"],["item_eicx3l6u44yw","item_dac871ef-f909-47af-a47d-49b37d5809c4"],["item_439oqm3q44yw","item_6eed294a-2930-4a7f-a45f-5b2c504399ca"],["item_1wt3h0ar44yw","item_c2f9c3d1-d7de-432f-95f3-e15e40b70250"],["item_9i1f8ezp44yw","item_4a3357bb-6f82-40be-b41a-cdcd36d196be"],["item_2ca42ie044yw","item_18478f7a-f526-4e0e-b5c7-08b4b344eb60"],["item_072asfk644yw","item_e041c788-b03b-4361-8502-8a6929f6dde6"],["item_ht7hk4f744yw","item_8c5f2d0a-d216-4c73-b21a-0ca93859d89c"],["item_yal8y0rm44yw","item_7c325f0c-0a26-427a-b65a-4176b300cec0"],["item_e5nik27o44yw","item_ac069537-e2e4-4c01-a5ca-559b6b877184"],["item_50sb79ms44yw","item_a4329278-d4d1-4e94-85a2-58ad4c583d95"],["item_i357coof44yw","item_35d67c17-80ec-40bc-9016-280774720344"],["item_32wafzgq44yw","item_3f5e4c2d-fe0f-442d-9569-0792a4f04c23"],["item_qo8rnaqe44yw","item_06b8171a-b186-4ce4-a2c8-9b10705fb1b3"],["item_wiwiejlm44yw","item_e6a742b3-646d-4d8f-916c-f5066e6b8ee6"],["item_7g591iyt44yw","item_c8544a7b-01f0-4777-ac3f-1762cd6772a2"],["item_g9nje3xi44yw","item_265197c7-847d-4358-8936-01a32750822d"],["item_kqcrqev744yw","item_5f28d911-30f4-403d-8c66-87881700b6a9"],["item_v9cieg2w44yw","item_8507d43b-8f95-4040-bfe7-1d0b4f7ea7e0"],["item_3ji5uc0u44yw","item_6cf3b130-3f48-4a57-8263-fc3023a5024d"],["item_x6cv9e9744yw","item_5360c8bd-6c17-4fbf-ab33-bd21ad836f23"],["item_g2xe4vee44yw","item_f088afde-bf12-4920-b6ae-f113bc361f0d"],["item_1x39i9oq44yw","item_0c78a7f6-e78e-487f-962c-a5e6cfbb07e7"],["item_f4l89am544yw","item_94715ced-95e9-4cf5-b887-f799c6359e62"],["item_tgeydrps44yw","item_8eda3382-6b97-4af9-ba7c-5b75c0ca0242"],["item_9jxqc4tn44yw","item_ffe63844-ddad-4c6f-9ae4-a2959bea497a"],["item_elr2wcnz44yw","item_4cf8706c-2e10-4dff-99ac-cd3c46af90c8"],["item_ppxwl8t144yw","item_38b524f7-95e6-4e5f-b151-f1c2b28b0697"],["item_21mqlr3a44yw","item_2daa3461-ffea-4e33-9f9f-18cb4849aea9"],["item_88jlyxd844yw","item_acbc9ac9-d133-4844-8281-99e4d0443091"],["item_13b3p5k044yw","item_89f2fe8a-d590-4182-848c-16177801506f"],["item_y6wmetpf44yw","item_ddce6fd1-6b78-47c4-a6ff-0ad82e467555"],["item_lg9uqlwp44yw","item_ea74cd1b-1bd3-4263-88eb-b444ecb02566"],["item_96g3noda44yw","item_0c6f235f-47f5-42c3-80fb-93a3fe8342ee"],["item_b33upcjo44yw","item_cefe181e-d669-4a0b-b232-e9d2081a5ad9"],["item_m6bq1s2v44yw","item_b4872dd1-31f1-4b0a-8aa2-c9c5167b3f9e"],["item_ul2cv72s44yw","item_ec0a3c02-91e7-40ee-8f1b-a8af23570d8e"],["item_wf47j90444yw","item_aa7164a1-effc-4bd0-92f4-47f7caed1fe3"],["item_pbgmmad244yw","item_fb7b98ab-bb03-4030-9c3e-91da59550fc7"],["item_mnurjqfq44yw","item_d8f368b6-df70-46cd-b1d5-d1619a6ef618"],["item_gnysgrn344yw","item_30375aab-cc3c-4e6c-8ed0-3afc9f185ee7"],["item_54zxt25x44yw","item_e20dca53-4324-4769-8813-5bbec38ff101"],["item_iijigtgo44yw","item_4dba1f1d-1840-4250-b2a4-26148030216e"],["item_jg4q8jn544yw","item_96a50baa-45ea-4b23-9f9f-e161be5787f4"],["item_fwicciws44yw","item_d9d1a31b-3b20-4caa-ae74-242cdde551df"],["item_mncihjjs44yw","item_49e1a175-00e0-429b-8526-8c887eb08522"],["item_cgra9onk44yw","item_a406d8da-7f47-4bd6-ae46-9398ffb6ae26"],["item_06a4kq7h44yw","item_972144f9-89cb-47d1-aa24-94c704e4e520"],["item_76k711sp44yw","item_0ea1e052-c95a-4cda-acfb-0a6d03c258c1"],["item_v77itasp44yw","item_a3beaea0-f243-4715-a585-a597ecd686f7"],["item_6ihpii3c44yw","item_f91f9474-6cdf-4f06-b392-6a1ea7a56674"],["item_a8b7imom44yw","item_bf6ed536-c0cf-4b29-9d80-a9bb04c79953"],["item_pjb2qgmq44yw","item_e9ab6cd4-4a60-4fcc-b05d-8e34bb155357"],["item_skomgplh44yw","item_be06a4c2-8d82-41de-b12a-e6b9433dc4b1"],["item_qqn3o5sr44yw","item_b7ccfeec-2401-4600-8892-67b7dd71b24d"],["item_riuop6xl44yw","item_f84cd62b-8c89-4a75-a63c-fa6598c9b08e"],["item_p4ryarvm44yw","item_03209880-7c28-47d0-a2ca-696fa799572e"],["item_10ie9exv44yx","item_ff275e12-e502-40e1-b6c5-10d7bdf0140d"],["item_wrd0s2a144yx","item_d11fdb2f-03b0-462e-a922-3bed3daa2ddf"],["item_u69oh3es44yx","item_bfb42178-719d-4797-9e39-f1c14bf28b0f"],["item_08lat3wd44yx","item_7c6b135e-8572-4bb9-830a-9ed878eeb00c"],["item_xyexo2cd44yx","item_7ddceb94-89d2-4b02-afd9-d3e4016f9f84"],["item_35dii5ga44yx","item_e8c42ef5-285c-46b2-92cf-48694d37dc89"],["item_2eq7d50l44yx","item_474c401a-f049-444f-8535-1cb54de11978"],["item_ddo4jfus44yx","item_d7a0997c-a548-4720-b8ab-fbb01b79d000"],["item_7icmomlo44yx","item_b146a44d-3dd8-493e-8f4d-a397d467c338"],["item_4vxhct0e44yx","item_4f985c03-b535-48bc-be4e-e043e69fe9b2"],["item_kr491txj44yx","item_e75a1bd6-6db8-445b-8ad5-af353d990b14"],["item_v04i3k3t44yx","item_d773b08d-8b61-47cd-b2c8-ca4ab1effb5c"],["item_5kchyjn444yx","item_e57f89ec-0f36-4679-9607-e15a739927fe"],["item_qxjlha1444yx","item_36e8f16e-e5ed-470a-a73a-47f0464f71bc"],["item_xm8b6jg344yx","item_2523bccd-bf21-438e-a3e1-56b471c93a75"],["item_j5htf91l44yx","item_41243123-9314-42e2-bf4b-ef056d6581a5"],["item_78e7aick44yx","item_a0f754b0-cbb1-4516-b60e-9ad86aeed51a"],["item_ui0ovtcc44yx","item_cfb14ae1-ab33-4783-bebe-f8a9dff08c3e"],["item_fg15vfnj44yx","item_5b6f5d19-c571-47c5-b65e-cbaf43b2f804"],["item_cv701tpv44yx","item_3e7680db-bba0-49c2-9b8a-872163d1c88c"],["item_rn34c2z344yx","item_ce4e79d1-8a06-4429-a0da-f96e14e2641f"],["item_5voy6hau44yx","item_183c5307-9936-4167-8836-5784a6aa844f"],["item_913egpgu44yx","item_d3ffdbfe-abc0-4e91-a227-de0d7eeffbea"],["item_en905xfv44yx","item_996ee6dc-0f8b-458e-91b7-3a5ea7861653"],["item_ypf93bh644yx","item_44e26b51-4482-4a21-9efb-240595b7103b"],["item_6ybcmop544yx","item_625b8e14-625d-42eb-866d-406c61f10ccd"],["item_pb6mlegw44yx","item_9a4843bb-9319-4bff-84f0-bb426ef4bd1f"],["item_l1ilwh3644yx","item_d253d5f8-6e48-4cce-b599-ad53ded50bc0"],["item_f18lsyiz44yx","item_fb69cc67-9c66-4f1a-ac58-b2f66efd9f18"],["item_44csu4lh44yx","item_77c07a69-2c26-4b5b-931c-5bcc33cb8650"],["item_3mxm2u2t44yx","item_65ad7b96-f712-4dea-abc6-43e59a8962f4"],["item_ag29013a44yx","item_47dbef94-5260-4a1c-ae0a-f403e4790a25"],["item_oxq7t8dy44yx","item_e74db17e-f617-4080-a5e3-eb9192347afc"],["item_xp7d3nyi44yx","item_651404fc-7f60-4cda-8dd3-7bf54df35c5f"],["item_59wfv7o144yx","item_f2f06944-ca59-43fe-94f2-d89c74f3734b"],["item_l1qvp6jx44yx","item_b56cb0d6-564b-4a97-84dd-4700c0d07648"],["item_uyeuwvsz44yw","item_29b14283-29e2-417d-ac4d-9f509b507f60"],["item_e0k01j4n44yx","item_a951ab21-cf93-4494-b8d9-29e45c19107c"],["item_alreqvm844yw","item_91d4224e-5383-46be-bc7d-f81df0badb36"],["item_dmqv8aj844yx","item_8d157325-d59b-404e-a0b9-afb7d2103afc"],["item_sszqmyyq44yw","item_7b7de7d4-8f9d-41a0-b3e2-3ecb2a9e5cf8"],["item_ivh8p6p744yx","item_b0255ca1-4a4f-468d-86b2-aab279c572b5"],["item_kcdk927l44yx","item_be8cdb0a-fa7e-4355-965e-28dcf9015a2e"]],"recipes":[["recipe_qx5kxdfb44yx","recipe_f87805b1-f9ec-4ccb-a979-3d3ad07f0966"],["recipe_0r7q6d0v44yy","recipe_21d10137-9d22-4def-abfe-c4da08f881a0"],["recipe_pob0bqmk44yy","recipe_6a8d1583-46c7-4853-99b1-7ef7b1636a8a"],["recipe_6ypjm9h344yz","recipe_4559bde1-d282-4bcc-a3d9-76ddde6a748b"]],"ask":[["item_62og3hei44yx","item_e620e037-b50d-4500-bd5b-066ad7ef2e56"],["item_ief36app44yx","item_83288dd9-929e-4493-a700-d01801aebd81"]]};
+var TIDY_NEVER_V127 = /^(beef bourguignon kg|pear compote kg|prawn cocktail mix kg)$/i; // made on purpose on 28 Nov and 4 Dec
+function londonFixV127Hits(){
+  var out = { items: [], recipes: [], ask: [] }, L = LONDON_FIX_V127;
+  var want = function(rows){ var m = {}; rows.forEach(function(r){ if(r[0]) m["i:" + r[0]] = 1; if(r[1]) m["c:" + r[1]] = 1; }); return m; };
+  var hit = function(m, o){ return !!(o && ((o.id && m["i:" + o.id]) || (o.cloudId && m["c:" + o.cloudId]))); };
+  var wi = want(L.items), wa = want(L.ask), wr = want(L.recipes);
+  state.items.forEach(function(it){
+    if(TIDY_NEVER_V127.test(String(it.name || "").trim())) return;
+    if(hit(wi, it)) out.items.push(it); else if(hit(wa, it)) out.ask.push(it);
+  });
+  state.recipes.forEach(function(r){ if(hit(wr, r)) out.recipes.push(r); });
+  return out;
+}
+function isLondonV127(){ return lsGet(COMPUTER_ID_KEY) === "c1amsf" || /^office computer$/i.test(computerName().trim()); }
+function planDoublesTidyV127(){
+  var res = { orders: [], items: [], remap: {}, prices: [], gone: [], goneRecipes: [], ask: [], moves: [] };
+  var lf = londonFixV127Hits(), goneIds = {};
+  // the list is for London's Office Computer only: other computers on the same online copy hold the same items
+  // (they get the removals when London signs in again). They still keep the listed ones out of the folding below.
+  if(isLondonV127()){ res.gone = lf.items; res.goneRecipes = lf.recipes; res.ask = lf.ask; }
+  lf.items.concat(lf.ask).forEach(function(it){ goneIds[it.id] = 1; });
+  // saved orders. Orders with a time of their own are real: one only goes when another was saved at the very
+  // same moment (the earlier id stays). Then copies with no time (the ledger's) go when they match one that
+  // stays. Worked out in a fixed order, so every computer removes the same ones whatever order its list is in.
+  var kept = [];
+  res.orderKeep = {};
+  var byWhen = function(a, b){ return (String(a.date) < String(b.date) ? -1 : String(a.date) > String(b.date) ? 1 : 0) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0); };
+  var timed = [], noTime = [];
+  state.orders.forEach(function(o){ if(o && o.id) (orderHasNoTime(o.date) ? noTime : timed).push(o); });
+  timed.sort(byWhen).concat(noTime.sort(byWhen)).forEach(function(o){
+    var x = orderDoubleOf(o, kept);
+    if(x){ res.orders.push(o); res.orderKeep[o.id] = x; } else kept.push(o);
+  });
+  // items: same name, same supplier once "." "_" spaces and capitals are set aside, but spelt differently
+  var groups = {};
+  state.items.forEach(function(it){ if(goneIds[it.id]) return; var k = itemLooseKeyPlain(it.supplier, it.name); (groups[k] = groups[k] || []).push(it); });
+  var linked = {};
+  state.recipes.forEach(function(r){ if(r.completedItemId) linked[r.completedItemId] = (linked[r.completedItemId] || 0) + 8; (r.ingredients || []).forEach(function(g){ if(g.itemId) linked[g.itemId] = (linked[g.itemId] || 0) + 1; }); });
+  var when = function(it){ return Date.parse(it.priceChangedAt || it.addedAt || "") || 0; };
+  Object.keys(groups).forEach(function(k){
+    var g = groups[k]; if(g.length < 2) return;
+    var spellings = {}; g.forEach(function(it){ spellings[String(it.supplier || "").trim()] = 1; });
+    if(Object.keys(spellings).length < 2) return; // same spelling twice is not this tidy's business
+    var proper = function(it){ var sp = String(it.supplier || "").trim(); return supplierDisplayName(sp) === sp ? 1 : 0; };
+    var keep = g.slice().sort(function(a, b){ return proper(b) - proper(a) || (linked[b.id] || 0) - (linked[a.id] || 0) || g.indexOf(a) - g.indexOf(b); })[0];
+    var keepCode = { productCode: keep.productCode || "" }; // the code the kept one ends up with
+    g.forEach(function(it){
+      if(it === keep || String(it.supplier || "").trim() === String(keep.supplier || "").trim() || itemCodesDiffer(it, keepCode)) return;
+      if(!keepCode.productCode && it.productCode) keepCode.productCode = it.productCode;
+      res.items.push({ item: it, keep: keep });
+      res.remap[it.id] = keep.id;
+    });
+    var newest = g.filter(function(it){ return res.remap[it.id] || it === keep; }).sort(function(a, b){ return when(b) - when(a); })[0];
+    if(newest && newest !== keep && newest.price != null && newest.price !== keep.price && when(newest) > when(keep)) res.prices.push({ keep: keep, from: newest });
+  });
+  // an item under another spelling of a supplier with no twin under the main one moves to the main spelling
+  // (the Suppliers tab's, when items already use it): one supplier heading, not two
+  var usedSp = {}, nameUnder = {}, nmKey = function(sp, nm){ return sp + "\u0001" + String(nm || "").trim().toLowerCase().replace(/\s+/g, " "); };
+  state.items.forEach(function(it){ var sp0 = String(it.supplier || "").trim(); usedSp[sp0] = 1; if(res.gone.indexOf(it) < 0 && !res.remap[it.id]) nameUnder[nmKey(sp0, it.name)] = (nameUnder[nmKey(sp0, it.name)] || 0) + 1; });
+  state.items.forEach(function(it){
+    if(goneIds[it.id] || res.remap[it.id]) return;
+    var sp = String(it.supplier || "").trim(), main = supplierDisplayName(sp);
+    if(!(sp && main && main !== sp && usedSp[main] && sameSupplier(sp, main))) return;
+    if(nameUnder[nmKey(main, it.name)]) return; // the same name is already there (a different product code): left where it is, so the ledger can't mix their rows up
+    nameUnder[nmKey(main, it.name)] = 1;
+    res.moves.push({ item: it, to: main });
+  });
+  return res;
+}
+var tidyGoneV127 = {}; // what the tidy took off this session: an online join box open at the time can't add it back
+function applyDoublesTidyV127(plan){
+  var now = new Date().toISOString(), del = state.meta.deletedOrderIds = state.meta.deletedOrderIds || {};
+  var dropO = {}; plan.orders.forEach(function(o){ dropO[o.id] = true; del[o.id] = now; if(plan.orderKeep && plan.orderKeep[o.id]) mergeDoubleOrder(plan.orderKeep[o.id], o); });
+  if(plan.orders.length) state.orders = state.orders.filter(function(o){ return !(o && dropO[o.id] && plan.orders.indexOf(o) >= 0); });
+  plan.prices.forEach(function(p){ p.keep.price = p.from.price; p.keep.priceChangedAt = p.from.priceChangedAt || now; });
+  plan.items.forEach(function(x){
+    var it = x.item, keep = x.keep;
+    if(!keep.productCode && it.productCode) keep.productCode = it.productCode;
+    if(!keep.category && it.category) keep.category = it.category;
+    if(!keep.orderChecked && it.orderChecked){ keep.orderChecked = true; if(keep.orderQty == null) keep.orderQty = it.orderQty; }
+    deletedRemember("items", it, "the 1.2.7 tidy");
+  });
+  if(plan.items.length){
+    state.items = state.items.filter(function(it){ return !plan.remap[it.id]; });
+    state.recipes.forEach(function(r){
+      if(r.completedItemId && plan.remap[r.completedItemId]) r.completedItemId = plan.remap[r.completedItemId];
+      (r.ingredients || []).forEach(function(g){ if(g.itemId && plan.remap[g.itemId]) g.itemId = plan.remap[g.itemId]; });
+    });
+  }
+  // London: what came back on 4 Dec, and the asked-about items London said to remove. Deleted the normal way
+  // (kept in the deleted list, marked deleted), so the ledger and the online copy drop them and can't bring them back.
+  var bySup = {}, gone = (plan.gone || []).concat(plan.askRemove || []), goneId = {};
+  gone.forEach(function(it){
+    goneId[it.id] = 1;
+    var sp = supplierDisplayName(it.supplier || "") || "Unassigned"; bySup[sp] = (bySup[sp] || 0) + 1;
+    deletedRemember("items", it, "the 1.2.7 tidy");
+    tombstoneAdd("items", keyOf(it.supplier, it.name), it);
+    if(it.cloudId) tidyGoneV127["item:" + it.cloudId] = 1;
+  });
+  if(gone.length) state.items = state.items.filter(function(it){ return !goneId[it.id]; });
+  var rGone = {};
+  (plan.goneRecipes || []).forEach(function(r){
+    rGone[r.id] = 1;
+    deletedRemember("recipes", r, "the 1.2.7 tidy");
+    tombstoneAdd("recipes", recipeKeyOf(r.name), recipeType(r));
+    if(r.cloudId) tidyGoneV127["recipe:" + r.cloudId] = 1;
+  });
+  if((plan.goneRecipes || []).length) state.recipes = state.recipes.filter(function(r){ return !rGone[r.id]; });
+  plan.items.forEach(function(x){ var sp = supplierDisplayName(x.item.supplier || "") || "Unassigned"; bySup[sp] = (bySup[sp] || 0) + 1; });
+  (plan.moves || []).forEach(function(m){ if(state.items.indexOf(m.item) >= 0) m.item.supplier = m.to; });
+  state.meta.doublesTidyV127 = now;
+  return { orders: plan.orders.length, items: plan.items.length + gone.length, doubles: plan.items.length, cameBack: (plan.gone || []).length, asked: (plan.askRemove || []).length,
+    recipes: (plan.goneRecipes || []).length, moved: (plan.moves || []).length, bySup: bySup };
+}
+// 1.2.7 — a plain box over the app: title, body (HTML built here, never from data) and buttons; resolves the button's value
+function tidyBoxV127(id, title, bodyEl, buttons){
+  return new Promise(function(resolve){
+    var old = document.getElementById(id); if(old) old.remove();
+    var wrap = document.createElement("div"); wrap.id = id;
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10002;display:flex;align-items:center;justify-content:center;padding:16px";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;color:#222;border-radius:12px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:20px;font:14px/1.45 -apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)";
+    var h = document.createElement("h3"); h.style.cssText = "margin:0 0 10px;font-size:16px"; h.textContent = title; box.appendChild(h);
+    box.appendChild(bodyEl);
+    var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:14px";
+    buttons.forEach(function(bt){
+      var b = document.createElement("button"); b.type = "button"; b.id = bt.id; b.textContent = bt.text;
+      b.style.cssText = "padding:8px 14px;border-radius:8px;cursor:pointer;border:" + (bt.main ? "0;background:#166e30;color:#fff" : "1px solid #ccc;background:#fff;color:#222");
+      b.onclick = function(){ wrap.remove(); resolve(bt.value); };
+      row.appendChild(b);
+    });
+    box.appendChild(row); wrap.appendChild(box); document.body.appendChild(wrap);
+  });
+}
+// London: "Do you still order …?" for each asked-about item, Keep or Remove. Resolves the items to remove.
+function askTidyQuestionsV127(items){
+  if(!items.length) return Promise.resolve([]);
+  var body = document.createElement("div");
+  var p = document.createElement("p"); p.style.margin = "0 0 10px";
+  p.textContent = "These came back with the online copy on 4 December. They aren't on the 3 December list. Do you still order them?";
+  body.appendChild(p);
+  items.forEach(function(it, i){
+    var d = document.createElement("div"); d.style.cssText = "margin:0 0 10px;padding:8px 10px;border:1px solid #e3e3e3;border-radius:8px";
+    var q = document.createElement("div"); q.style.fontWeight = "600"; q.textContent = it.name + " (" + (supplierDisplayName(it.supplier || "") || "Unassigned") + ")"; d.appendChild(q);
+    ["keep", "remove"].forEach(function(v){
+      var l = document.createElement("label"); l.style.cssText = "margin-right:16px;cursor:pointer";
+      var r = document.createElement("input"); r.type = "radio"; r.name = "tidyq" + i; r.value = v; r.checked = v === "keep"; r.className = "tidyq"; r.setAttribute("data-i", i);
+      l.appendChild(r); l.appendChild(document.createTextNode(v === "keep" ? " Keep, we still order it" : " Remove it"));
+      d.appendChild(l);
+    });
+    body.appendChild(d);
+  });
+  return tidyBoxV127("tidy-ask", "Two quick questions", body, [{ id: "tidy-ask-ok", text: "OK", value: "ok", main: true }]).then(function(){
+    return items.filter(function(it, i){ var r = body.querySelector('input[name="tidyq' + i + '"]:checked'); return r && r.value === "remove"; });
+  });
+}
+var doublesTidyRunning = false;
+function runDoublesTidyV127(){
+  if(state.meta.doublesTidyV127 || doublesTidyRunning) return Promise.resolve(null);
+  if(!(window.desktopSync && typeof window.desktopSync.saveNumberedJsonBackup === "function")) return Promise.resolve(null); // the desktop app does it; the iPads and web app follow through the online copy
+  var plan = planDoublesTidyV127();
+  if(!plan.orders.length && !plan.items.length && !plan.gone.length && !plan.goneRecipes.length && !plan.ask.length && !plan.moves.length){ state.meta.doublesTidyV127 = new Date().toISOString(); persist(); return Promise.resolve({ orders: 0, items: 0 }); }
+  doublesTidyRunning = true;
+  var inBackup = {}; // only what the backup holds, as it holds it, can be removed: anything new or changed while it is saved stays
+  state.orders.forEach(function(o){ if(o && o.id) inBackup["o:" + o.id] = JSON.stringify(o); });
+  state.items.forEach(function(it){ if(it && it.id) inBackup["i:" + it.id] = JSON.stringify(it); });
+  state.recipes.forEach(function(r){ if(r && r.id) inBackup["r:" + r.id] = JSON.stringify(r); });
+  var same = function(k, o){ return inBackup[k] === JSON.stringify(o); };
+  return Promise.resolve(window.desktopSync.saveNumberedJsonBackup(new TextEncoder().encode(backupJsonText()), BRAND.fileStart + "-before-tidy-" + todayDateStamp())).then(function(saved){
+    if(!saved || !saved.ok) throw new Error("couldn't save a backup first" + (saved && saved.error ? " (" + saved.error + ")" : ""));
+    return askTidyQuestionsV127(plan.ask);
+  }).then(function(askRemove){
+    var again = planDoublesTidyV127(); // worked out again: things may have changed while the backup was saved and the box was open
+    again.orders = again.orders.filter(function(o){ return same("o:" + o.id, o); });
+    again.items = again.items.filter(function(x){ if(same("i:" + x.item.id, x.item)) return true; delete again.remap[x.item.id]; return false; });
+    again.prices = again.prices.filter(function(p){ return same("i:" + p.keep.id, p.keep) && same("i:" + p.from.id, p.from); });
+    again.gone = again.gone.filter(function(it){ return same("i:" + it.id, it); });
+    again.goneRecipes = again.goneRecipes.filter(function(r){ return same("r:" + r.id, r); });
+    again.moves = again.moves.filter(function(mv){ return same("i:" + mv.item.id, mv.item); });
+    again.askRemove = (askRemove || []).filter(function(it){ return state.items.indexOf(it) >= 0 && same("i:" + it.id, it); });
+    var r = applyDoublesTidyV127(again);
+    persist();
+    try{ renderAll(); }catch(e){}
+    var pl = function(n, one, many){ return n + " " + (n === 1 ? one : many); };
+    var bits = [];
+    if(r.items) bits.push(pl(r.items, "item", "items") + " (" + Object.keys(r.bySup).sort(function(a, b){ return r.bySup[b] - r.bySup[a] || a.localeCompare(b); }).map(function(k){ return k + " " + r.bySup[k]; }).join(", ") + ")");
+    if(r.orders) bits.push(pl(r.orders, "doubled saved order", "doubled saved orders"));
+    if(r.recipes) bits.push(pl(r.recipes, "recipe", "recipes"));
+    var line = (bits.length ? "Removed " + bits.join("; ") : "Nothing to remove") + (r.moved ? ". Moved " + pl(r.moved, "item", "items") + " to the main spelling of its supplier" : "") + ".";
+    try{ if(window.desktopErrorLog && window.desktopErrorLog.write) window.desktopErrorLog.write("Tidy 1.2.7", line, "after updating", computerName()).catch(function(){}); }catch(e){}
+    toast("A117", "Tidy complete. " + line + " A backup from before is in Documents › Backups › JSON.", 15000);
+    var body = document.createElement("div");
+    var p1 = document.createElement("p"); p1.style.margin = "0 0 8px"; p1.textContent = "The app has tidied up what came back with the online copy.";
+    var ul = document.createElement("ul"); ul.style.cssText = "margin:0 0 8px;padding-left:20px";
+    (bits.length ? bits : ["Nothing needed removing"]).concat(r.moved ? [pl(r.moved, "item", "items") + " moved to the main spelling of its supplier"] : []).forEach(function(t){ var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    var p2 = document.createElement("p"); p2.style.margin = "0"; p2.textContent = "The ledger and the online copy are updated the same way. A backup from before the tidy is in Documents › Backups › JSON.";
+    body.appendChild(p1); body.appendChild(ul); body.appendChild(p2);
+    tidyBoxV127("tidy-done", "Tidy complete", body, [{ id: "tidy-done-ok", text: "OK", value: "ok", main: true }]);
+    return r;
+  }).catch(function(e){
+    try{ if(window.desktopErrorLog && window.desktopErrorLog.write) window.desktopErrorLog.write("Tidy 1.2.7", "Not done yet: " + (e && e.message || e), "after updating", computerName()).catch(function(){}); }catch(e2){}
+    return null;
+  }).then(function(r){ doublesTidyRunning = false; return r; });
+}
+// after the ledger has been read (so it can't bring anything back first), once
+function scheduleDoublesTidyV127(){
+  if(state.meta.doublesTidyV127) return;
+  var tries = 0;
+  (function wait(){
+    tries++;
+    var ready = !isDesktopSyncAvailable() || !syncState.linkedPath || ledgerGate.ready;
+    // signed in to the online copy: only once this session's first sync has finished and no join box is open,
+    // so nothing it brings in can come after the tidy (and the join can't add back what the tidy takes off)
+    var cs = null; try{ cs = window.klCloud && window.klCloud.status ? window.klCloud.status() : null; }catch(e){}
+    if(cs && cs.signedIn && (!cs.settled || document.getElementById("cloud-join"))) ready = false;
+    if(ready && !ledgerGate.readOnly && !window.__testSetupReload) runDoublesTidyV127();
+    else setTimeout(wait, tries < 240 ? 5000 : 60000); // e.g. signed in but offline: it runs once the online copy has synced
+  })();
+}
 function repairPhantomBatchRecipeTemplate(){
   if(state.meta.phantomBatchRecipeTemplateRemovedV1) return null;
   state.meta.phantomBatchRecipeTemplateRemovedV1 = true;
@@ -6162,7 +6398,7 @@ var TOAST_MIN_MS = 10000, TOAST_MAX_SHOWN = 4;
 // codes) and written to the error log.
 var MESSAGE_CODE_RE = /^[ABC]\d{3}$/, MESSAGE_CODE_KEY = "chequers-message-codes-v1";
 // 6.3.1 — what each code's message says (the same list as the Complete Guide's message codes page; … where a name or number goes)
-var MESSAGE_CODE_TEXT = {"A115": "Every \u2026 item has a price now.", "A114": "Saved \"\u2026\" to Documents \u203a costings.", "B275": "Four totals show at a time. Untick one first.", "C499": "Couldn\u2019t make or save the costings spreadsheet (\u2026). The app tries again next time it opens; Export to spreadsheet on Costing still works.", "B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
+var MESSAGE_CODE_TEXT = {"A117": "Tidy complete: what was removed after the online copy (items by supplier, doubled saved orders, recipes).", "A116": "Online copy: left out \u2026 things that were deleted here or already here, and took them off the online copy too.", "A115": "Every \u2026 item has a price now.", "A114": "Saved \"\u2026\" to Documents \u203a costings.", "B275": "Four totals show at a time. Untick one first.", "C499": "Couldn\u2019t make or save the costings spreadsheet (\u2026). The app tries again next time it opens; Export to spreadsheet on Costing still works.", "B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
 function codedMessage(code, text){
   if(!text) return text;
   try{ countMessageCode(code, text); }catch(e){}
@@ -7266,7 +7502,7 @@ function batchUsersText(users){
 function deleteBatchItem(item){
   state.items = state.items.filter(function(x){ return x.id !== item.id; });
   deletedRemember("items", item); // 1.2.1
-  tombstoneAdd("items", keyOf(item.supplier, item.name));
+  tombstoneAdd("items", keyOf(item.supplier, item.name), item);
 }
 // V6.0.6 — every Batch Recipe should be on the Order Sheet under CHEQUERS
 // KITCHEN. One that isn't (or whose price there isn't up to date) is listed
@@ -7458,7 +7694,7 @@ function healthRunLocalFix(target){
     if(item) deleteBatchItem(item);
     state.recipes = state.recipes.filter(function(x){ return x.id !== r.id; });
     deletedRemember("recipes", r); // 1.2.1
-    tombstoneAdd("recipes", recipeKeyOf(r.name));
+    tombstoneAdd("recipes", recipeKeyOf(r.name), recipeType(r));
     if(activeIdGet("menuitem") === r.id){ var rest = state.recipes.filter(function(x){ return recipeType(x) === "menuitem"; }); activeIdSet("menuitem", rest.length ? rest[0].id : null); }
     persist(); renderAll(); refreshRecipePanel("menuitem");
     healthFix.message = { text: "Done: \u201c" + nm + "\u201d deleted" + (item ? ", with its Order Sheet item" : "") + ". Undo (top bar) brings it back." };
@@ -7720,21 +7956,23 @@ function renderCosting(){
     '</div><p class="costing-hint">Tick 4. They are saved with the app’s data.</p></details>';
   // the graph: weekly up to a quarter, monthly beyond
   var barBudget = s.weekly ? (s.monthly ? s.weekly * 52 / 12 : s.weekly) : 0;
-  var vals = s.weeks.map(function(w){ return w.spend; });
+  var bars = s.weeks.filter(function(w){ return w.spend > 0; }); // 1.2.7 — only weeks (or months) with something spent, like the spreadsheet
+  var vals = bars.length ? bars.map(function(w){ return w.spend; }) : [0];
   var max = Math.max(1, barBudget * 1.15, Math.max.apply(null, vals) * 1.1);
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var graphTitle = s.monthly ? "Spend each month, " + s.period.label.toLowerCase() : "Spend each week, last quarter";
   h += '<section class="costing-card"><div class="costing-card-head"><h3>' + esc(graphTitle) + '</h3>' +
     (barBudget ? '<span class="costing-legend"><span class="costing-legend-line"></span>' + (s.monthly ? "Monthly" : "Weekly") + ' budget ' + gbp(barBudget) + '</span>' : '') + '</div>' +
-    '<div class="costing-chart" role="img" aria-label="Bar chart of the spend in each of the last ' + s.weeks.length + (s.monthly ? ' months' : ' weeks') + ', from ' + esc(gbp(lo)) + ' to ' + esc(gbp(hi)) + '.">';
+    '<div class="costing-chart" role="img" aria-label="Bar chart of the spend in the ' + bars.length + (s.monthly ? ' months' : ' weeks') + ' with orders, from ' + esc(gbp(lo)) + ' to ' + esc(gbp(hi)) + '.">';
   if(barBudget) h += '<div class="costing-budget-line" style="bottom:' + Math.min(100, barBudget / max * 100).toFixed(2) + '%"></div>';
-  s.weeks.forEach(function(w, i){
+  if(!bars.length) h += '<p class="costing-empty" id="costing-no-spend">Nothing spent in this time yet.</p>';
+  bars.forEach(function(w, i){
     h += '<div class="costing-bar-col" title="' + esc((s.monthly ? w.end.toLocaleString("en-GB", { month: "long", year: "numeric" }) : "Week to " + w.label) + ': ' + money(w.spend)) + '">' +
-      (i === s.weeks.length - 1 ? '<span class="costing-bar-value">' + gbp(w.spend) + '</span>' : '') +
+      (i === bars.length - 1 ? '<span class="costing-bar-value">' + gbp(w.spend) + '</span>' : '') +
       '<div class="costing-bar' + (barBudget && w.spend > barBudget ? " over" : "") + '" style="height:' + (w.spend / max * 100).toFixed(2) + '%"></div></div>';
   });
-  h += '</div><div class="costing-axis">' + s.weeks.map(function(w){ return '<span>' + esc(w.label) + '</span>'; }).join("") + '</div>' +
-    '<p class="costing-hint">' + (s.monthly ? 'Each bar is one calendar month (this month so far on the right).' : 'Each bar is the 7 days up to the date under it.') + ' Point at a bar to see its total.</p></section>';
+  h += '</div><div class="costing-axis">' + bars.map(function(w){ return '<span>' + esc(w.label) + '</span>'; }).join("") + '</div>' +
+    '<p class="costing-hint">' + (s.monthly ? 'Each bar is one calendar month (this month so far on the right).' : 'Each bar is the 7 days up to the date under it.') + ' ' + (s.monthly ? 'Months' : 'Weeks') + ' with nothing spent are left out. Point at a bar to see its total.</p></section>';
   // where the money went
   var topSup = s.suppliers.length ? s.suppliers[0].spend : 1;
   h += '<div class="costing-two"><section class="costing-card"><h3>Where the money went: suppliers</h3><p class="costing-sub">' + esc(s.period.label) + ' · ' + money(s.total) + '</p>';
@@ -7747,14 +7985,14 @@ function renderCosting(){
   });
   h += '</section><section class="costing-card"><h3>Top items</h3><p class="costing-sub">' + esc(s.period.label) + ' · the items that cost the most</p>';
   if(!s.items.length) h += '<p class="costing-empty">No orders saved in this period.</p>';
-  else h += '<table class="ledger costing-items"><thead><tr><th>Item</th><th>Supplier</th><th style="text-align:right">Spent</th><th style="text-align:right">Share</th></tr></thead><tbody>' +
-    s.items.map(function(it){ return '<tr><td>' + esc(it.name) + '</td><td class="costing-muted">' + esc(it.supplier) + '</td><td class="num" style="text-align:right">' + money(it.spend) + '</td><td class="num costing-muted" style="text-align:right">' + (s.total ? (it.spend / s.total * 100).toFixed(1) : "0.0") + '%</td></tr>'; }).join("") + '</tbody></table>';
+  else h += '<table class="ledger costing-items"><thead><tr><th>Item</th><th>Supplier</th><th class="money">Spent</th><th style="text-align:right">Share</th></tr></thead><tbody>' +
+    s.items.map(function(it){ return '<tr><td>' + esc(it.name) + '</td><td class="costing-muted">' + esc(it.supplier) + '</td><td class="num money">' + money(it.spend) + '</td><td class="num costing-muted" style="text-align:right">' + (s.total ? (it.spend / s.total * 100).toFixed(1) : "0.0") + '%</td></tr>'; }).join("") + '</tbody></table>';
   h += '</section></div>';
   // 1.2.5 — Price varies: fill in what each one came to
   // 1.2.6 — per Simon: closed until clicked (the heading opens and closes it; the "N to price" tile opens it)
   h += '<details class="costing-card costing-pv-card" id="costing-pv"' + (costingPvOpen ? ' open' : '') + '><summary class="costing-pv-summary"><h3>Price varies</h3><span class="costing-pv-count">' + pvToDo + ' to price</span></summary><p class="costing-sub">Items ordered one way and charged another (lobster by the kg, a cheese by weight). Put in the weight and £ per kg, or just the total from the invoice. It is saved on the order, counts in Costing and shows in Past orders.</p>';
   if(!s.pv.length) h += '<p class="costing-empty">No “Price varies” items in the orders saved in the last year.</p>';
-  else h += '<div class="table-wrap"><table class="ledger costing-pv-table"><thead><tr><th>Ordered</th><th>Supplier</th><th>Item</th><th class="num">Qty</th><th class="num">kg</th><th class="num">£ per kg</th><th class="num">Total £</th><th></th></tr></thead><tbody>' +
+  else h += '<div class="table-wrap"><table class="ledger costing-pv-table"><thead><tr><th>Ordered</th><th>Supplier</th><th>Item</th><th class="num">Qty</th><th class="num">kg</th><th class="num money">£ per kg</th><th class="num money">Total £</th><th></th></tr></thead><tbody>' +
     s.pv.map(function(x){
       var l = x.line, d = new Date(x.order.date), dis = lockedOrd ? " disabled" : "";
       var perKg = l.pvPerKg != null ? l.pvPerKg : (x.filled ? "" : pvDefaultPerKg(x.order, l));
@@ -7762,8 +8000,8 @@ function renderCosting(){
         '<td>' + esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) + '</td><td>' + esc(supplierDisplayName(x.order.supplier || "")) + '</td><td>' + esc(l.name || "") + '</td>' +
         '<td class="num">' + esc(String(l.qty == null ? "" : l.qty)) + '</td>' +
         '<td class="num"><input type="number" min="0" step="0.001" class="pv-kg" aria-label="Weight in kg" value="' + esc(l.pvKg != null ? l.pvKg : "") + '"' + dis + '></td>' +
-        '<td class="num"><input type="number" min="0" step="0.01" class="pv-perkg" aria-label="£ per kg" value="' + esc(perKg == null ? "" : perKg) + '"' + dis + '></td>' +
-        '<td class="num"><input type="number" min="0" step="0.01" class="pv-total" aria-label="Total £" placeholder="to be set" value="' + esc(x.filled ? Number(l.pvTotal).toFixed(2) : "") + '"' + dis + '></td>' +
+        '<td class="num money"><input type="number" min="0" step="0.01" class="pv-perkg" aria-label="£ per kg" value="' + esc(perKg == null ? "" : perKg) + '"' + dis + '></td>' +
+        '<td class="num money"><input type="number" min="0" step="0.01" class="pv-total" aria-label="Total £" placeholder="to be set" value="' + esc(x.filled ? Number(l.pvTotal).toFixed(2) : "") + '"' + dis + '></td>' +
         '<td><button type="button" class="btn small ghost pv-clear"' + dis + (x.filled ? '' : ' hidden') + '>Clear</button></td></tr>';
     }).join("") + '</tbody></table></div><p class="costing-hint">kg × £ per kg works out the total. Typing a total on its own keeps just the total.</p>';
   h += '</details>';
@@ -8391,7 +8629,7 @@ function renderOrderGenerationPanel(){
     var warnQty = !(qty > 0) && !item.priceVaries; // a price-varies item with no quantity is normal (same rule as zeroQtyOrderItems)
     return '<tr'+(warnQty ? ' class="no-qty"' : '')+'><td>'+esc(item.name||"")+(item.priceVaries ? ' <span class="og-tag">price varies</span>' : '')+'</td>' +
       '<td class="num">'+(qty > 0 ? esc(String(item.orderQty)) : warnQty ? '<span class="og-noqty" title="No quantity set on the Order Sheet">no qty</span>' : '<span class="hint">—</span>')+'</td>' +
-      '<td class="num">'+v2MoneyOrDash(item.price)+'</td><td class="num">'+money(itemOrderLineTotal(item))+'</td></tr>';
+      '<td class="num money">'+v2MoneyOrDash(item.price)+'</td><td class="num money">'+money(itemOrderLineTotal(item))+'</td></tr>';
   }).join("");
   panel.innerHTML = warningHtml +
     '<div class="order-gen-card">' +
@@ -8402,7 +8640,7 @@ function renderOrderGenerationPanel(){
       '<div class="order-gen-total">Running total<strong>'+money(supplierOrderTotal(selectedOrderSupplier))+'</strong></div>' +
     '</div>' +
     '<details class="order-gen-items" open><summary>Items in this order</summary>' +
-      '<table class="order-items-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit £</th><th class="num">Line £</th></tr></thead><tbody>'+itemRows+'</tbody></table>' +
+      '<table class="order-items-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num money">Unit £</th><th class="num money">Line £</th></tr></thead><tbody>'+itemRows+'</tbody></table>' +
     '</details>' +
     '<div class="order-gen-row">' +
       '<button class="btn primary" id="btn-generate-one" type="button"'+((missing.length||locked)?" disabled":"")+'>Generate Order Doc</button>' +
@@ -8642,6 +8880,83 @@ function buildOrderCopyHtml(supplierName, supplierInfo, items, dateObj){
 // entry is skipped). Generating again after a real change (a tick, a
 // quantity) always logs as before — the last recorded order is the
 // deciding line, not "once a day".
+// 1.2.7 — a saved order that is an exact double of one already here: same supplier (however it is
+// spelt), same day, same items and the same total. The online copy, the ledger and the tidy use it.
+function orderDayKey(d){ var t = new Date(d); return isNaN(t.getTime()) ? "" : t.toISOString().slice(0, 10); }
+// prices to the penny, names without case, and no "price varies" tick: the ledger copy of an order rounds tiny prices (0.000001 comes back as 0) and drops that tick
+function orderDoubleSig(items){
+  return (Array.isArray(items) ? items : []).map(function(i){ i = i || {};
+    return String(i.name || "").trim().toLowerCase() + "|" + (Number(i.qty) || 0) + "|" + Math.round((Number(i.price) || 0) * 100);
+  }).sort().join("~");
+}
+// The ledger keeps an order's day, not its time: its copies come back at exactly 12:00. An order saved in the
+// app has its own time to the millisecond. So an order only counts as a double when it has no time of its
+// own (the ledger's copy), or another was saved at the very same moment: a real order is never taken for one.
+function orderHasNoTime(d){ var t = new Date(d); return !isNaN(t.getTime()) && t.getHours() === 12 && t.getMinutes() === 0 && t.getSeconds() === 0 && t.getMilliseconds() === 0; }
+// every Price varies amount on the copy has exactly one line to go to on the other (same name, qty and price)
+function orderPvPlaceable(gone, keep){
+  var key = function(x){ return String(x && x.name || "").trim().toLowerCase() + "|" + (Number(x && x.qty) || 0) + "|" + Math.round((Number(x && x.price) || 0) * 100); };
+  var a = {}, b = {};
+  ((keep && keep.items) || []).forEach(function(x){ var k = key(x); a[k] = (a[k] || 0) + 1; });
+  ((gone && gone.items) || []).forEach(function(x){ var k = key(x); b[k] = (b[k] || 0) + 1; });
+  return ((gone && gone.items) || []).every(function(x){ return !x || !x.pvAt || (a[key(x)] === 1 && b[key(x)] === 1); });
+}
+function orderHasPvLine(o){ return !!(o && (o.items || []).some(function(x){ return x && x.pvAt; })); }
+function orderDoubleOf(o, list){
+  if(!o || typeof o !== "object") return null;
+  var day = orderDayKey(o.date), sup = supKey(o.supplier || ""), sig = orderDoubleSig(o.items), tot = Math.round((Number(o.total) || 0) * 100);
+  if(!day) return null;
+  var arr = list || state.orders, hit = null, hasPv = (o.items || []).some(function(x){ return x && x.pvAt; });
+  for(var i = 0; i < arr.length; i++){
+    var x = arr[i];
+    if(!x || x === o || (o.id && x.id === o.id)) continue;
+    if(orderDayKey(x.date) === day && (orderHasNoTime(o.date) || String(o.date) === String(x.date)) && supKey(x.supplier || "") === sup && Math.round((Number(x.total) || 0) * 100) === tot &&
+       orderDoubleSig(x.items) === sig && orderPvPlaceable(o, x)){ // an invoice amount that can't be placed: kept as its own order
+      if(!hasPv) return x;
+      if(hit) return null; // an invoice amount that could belong to either of two real orders: kept as its own order
+      hit = x;
+    }
+  }
+  return hit;
+}
+// 1.2.7 — which of two doubled orders stays: the earlier one, then the smaller id. Every computer picks the
+// same one, so two computers tidying the same pair can't each remove a different copy.
+function orderDoubleKeeps(a, b){
+  var ta = Date.parse(a && a.date) || 0, tb = Date.parse(b && b.date) || 0;
+  if(ta !== tb) return ta < tb;
+  return String(a && a.id || "") <= String(b && b.id || "");
+}
+// 1.2.7 — before a doubled order goes, the one that stays takes its Price varies amounts (newer pvAt wins,
+// matched by line name) and its "written to the Master Order File" mark.
+function mergeDoubleOrder(keep, gone){
+  var changed = false;
+  if(!keep || !gone) return false;
+  if(gone.mofWritten && !keep.mofWritten){ keep.mofWritten = true; changed = true; }
+  var lines = (keep.items || []);
+  (gone.items || []).forEach(function(g){
+    if(!g || !g.pvAt) return;
+    var same = function(x){ return x && String(x.name || "").trim().toLowerCase() === String(g.name || "").trim().toLowerCase() && (Number(x.qty) || 0) === (Number(g.qty) || 0) && Math.round((Number(x.price) || 0) * 100) === Math.round((Number(g.price) || 0) * 100); };
+    var hits = lines.filter(same);
+    if(hits.length !== 1 || (gone.items || []).filter(same).length !== 1) return; // not sure which line: left as it is
+    var l = hits[0];
+    if(String(l.pvAt || "") >= String(g.pvAt)) return;
+    l.priceVaries = true;
+    PV_FIELDS.forEach(function(f){ if(g[f] === undefined) delete l[f]; else l[f] = g[f]; });
+    changed = true;
+  });
+  return changed;
+}
+// 1.2.7 — two items with different product codes are different items, whatever their names
+function itemCodesDiffer(a, b){
+  var x = String(a && a.productCode || "").trim().toLowerCase(), y = String(b && b.productCode || "").trim().toLowerCase();
+  return !!(x && y && x !== y);
+}
+// the kitchen's own batch codes (C0921) are made by the app and can change for the same item (a rename, two
+// computers), so for those the name decides when a ledger row or file comes in, as before 1.2.7
+function importCodesDiffer(it, imp){
+  if(batchCodeNum(it.productCode) != null && batchCodeNum(imp.productCode) != null && sameSupplier(it.supplier, brandKitchenHeading())) return false;
+  return itemCodesDiffer(it, imp);
+}
 function orderItemsSignature(items){
   return items.slice().sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); })
     .map(function(i){ return (i.name||"")+"|"+i.qty+"|"+i.price+"|"+(i.priceVaries?"1":"0"); }).join("~");
@@ -8700,16 +9015,16 @@ function renderOrderHistoryForSupplier(supplierName){
 function renderOrderItemsTable(o){
   var items = o.items || [];
   if(!items.length) return '';
-  return '<table class="order-items-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit £</th><th class="num">Line £</th></tr></thead><tbody>' +
+  return '<table class="order-items-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num money">Unit £</th><th class="num money">Line £</th></tr></thead><tbody>' +
     items.map(function(i){
       var pv = !!i.priceVaries, done = pvFilled(i); // 1.2.5 — a Price varies line shows its price once it is filled in on Costing
       var unit = !pv ? v2MoneyOrDash(i.price) : done && i.pvKg != null && i.pvPerKg != null ? esc(String(i.pvKg)) + ' kg × ' + money(i.pvPerKg) : done ? '<span class="hint">price varies</span>' : '<span class="hint">to be set (on Costing)</span>';
       return '<tr' + (pv ? ' class="pv"' : '') + '><td>' + esc(i.name || "") + '</td>' +
         '<td class="num">' + esc(String(i.qty == null ? "" : i.qty)) + '</td>' +
-        '<td class="num">' + unit + '</td>' +
-        '<td class="num">' + (!pv ? v2MoneyOrDash(i.lineTotal) : done ? money(Number(i.pvTotal)) : '<span class="hint">—</span>') + '</td></tr>';
+        '<td class="num money">' + unit + '</td>' +
+        '<td class="num money">' + (!pv ? v2MoneyOrDash(i.lineTotal) : done ? money(Number(i.pvTotal)) : '<span class="hint">—</span>') + '</td></tr>';
     }).join("") +
-    '</tbody><tfoot><tr><td colspan="3">Total' + (items.some(function(i){ return i.priceVaries && !pvFilled(i); }) ? ' <span class="hint">(price-varies items not counted until priced)</span>' : '') + '</td><td class="num">' + v2MoneyOrDash(orderSpendOrTotal(o)) + '</td></tr></tfoot></table>';
+    '</tbody><tfoot><tr><td colspan="3">Total' + (items.some(function(i){ return i.priceVaries && !pvFilled(i); }) ? ' <span class="hint">(price-varies items not counted until priced)</span>' : '') + '</td><td class="num money">' + v2MoneyOrDash(orderSpendOrTotal(o)) + '</td></tr></tfoot></table>';
 }
 // 1.2.5 — the sent total plus any Price varies prices filled in since (the sent total alone when none are)
 function orderSpendOrTotal(o){ var add = pvFilledTotal(o); if(!add) return o.total; var t = Number(o.total); return (isFinite(t) ? t : 0) + add; }
@@ -9274,13 +9589,13 @@ function renderOrders(){
   // dropped from 13 to 12 to match one fewer column.
   var totalCols = 11; // V6.0.3 — Price varies and Order have their own columns again; 1.2.4 — no Supplier column
   var html = '<table class="ledger"><thead><tr>' +
-    '<th style="min-width:220px">Item</th><th>Code</th><th>Priced by</th><th style="text-align:right">Price £</th>' +
-    '<th style="text-align:right" class="th-wrap">Pack /<br>Size</th><th style="text-align:right">Cost</th>' +
+    '<th style="min-width:220px">Item</th><th>Code</th><th>Priced by</th><th class="money">Price £</th>' +
+    '<th style="text-align:right" class="th-wrap">Pack /<br>Size</th><th class="money">Cost</th>' +
     // V6.0.3 — per the user: Price varies, Order and Qty side by side again (V6.0.2 stacked them); the heading "Price varies" sits on two lines to keep the column narrow
     '<th style="text-align:center" class="th-wrap" title="Tick when this item\'s actual price varies order to order (e.g. ordered by each, invoiced by weight) — the order sent to the supplier will say “Price to be determined” for it instead of a fixed price">Price<br>varies</th>' +
     '<th style="text-align:center" title="Tick to include this item in this week\'s order">Order</th>' +
     '<th style="text-align:right" title="Always rounds up to whole packs">Qty</th>' +
-    '<th style="text-align:right">Order £</th>' +
+    '<th class="money">Order £</th>' +
     '<th></th></tr></thead><tbody>';
 
   groups.forEach(function(g){
@@ -9344,9 +9659,9 @@ function renderItemRow(item){
         '<option value="auto"'+(displayUnitType==="auto"?" selected":"")+'>Auto</option>' +
       '</select>' +
     '</td>' +
-    '<td style="width:84px"><span class="price-input-wrap"><input class="cell-input num-in" data-field="price" type="number" step="0.01" min="0" value="'+(item.price==null?"":item.price)+'"'+(batchRecipeForItem(item) ? ' readonly title="Set by the batch recipe \u201c'+esc(batchRecipeForItem(item).name)+'\u201d: it follows the batch cost"' : '')+'></span></td>' +
+    '<td style="width:84px" class="money"><span class="price-input-wrap"><input class="cell-input num-in" data-field="price" type="number" step="0.01" min="0" value="'+(item.price==null?"":item.price)+'"'+(batchRecipeForItem(item) ? ' readonly title="Set by the batch recipe \u201c'+esc(batchRecipeForItem(item).name)+'\u201d: it follows the batch cost"' : '')+'></span></td>' +
     '<td style="width:84px">'+ packCell +'</td>' +
-    '<td style="text-align:right;min-width:100px" class="cost-readout '+disp.cls+'" title="'+esc(costFormulaDetail(item,null))+'">'+
+    '<td style="min-width:100px" class="money cost-readout '+disp.cls+'" title="'+esc(costFormulaDetail(item,null))+'">'+
       '<div class="size-kind-badge '+disp.kindClass+'">'+disp.kindLabel+'</div>' +
       costInner +
       '<div class="formula-note">'+esc(costFormulaShort(item))+'</div>' +
@@ -9354,7 +9669,7 @@ function renderItemRow(item){
     '<td style="text-align:center"><input type="checkbox" class="price-varies-checkbox" data-field="priceVaries" title="Price varies order to order" '+(item.priceVaries?"checked":"")+'></td>' +
     '<td style="text-align:center"><input type="checkbox" class="order-checkbox" data-field="orderChecked" title="Include this item in this week\'s order" '+(item.orderChecked?"checked":"")+'></td>' +
     '<td style="width:60px"><input class="cell-input num-in" data-field="orderQty" type="number" step="0.01" min="0" placeholder="0" title="Whole packs, or a partial amount like 0.5" value="'+(item.orderQty==null?"":item.orderQty)+'"></td>' +
-    '<td style="text-align:right;min-width:80px" class="num order-line-total">'+ (itemOrderLineTotal(item)>0 ? money(itemOrderLineTotal(item)) : '<span class="hint">—</span>') +'</td>' +
+    '<td style="min-width:80px" class="num money order-line-total">'+ (itemOrderLineTotal(item)>0 ? money(itemOrderLineTotal(item)) : '<span class="hint">—</span>') +'</td>' +
     '<td><div class="row-actions"><button class="icon-btn" data-action="move-item" title="Move to another supplier or sub-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button><button class="icon-btn" data-action="delete-item" title="Delete item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>' +
     '</tr>';
 }
@@ -9578,7 +9893,7 @@ document.getElementById("orders-table-wrap").addEventListener("click", function(
       var removed = state.items[idx];
       state.items.splice(idx,1);
       deletedRemember("items", removed); // 1.2.1
-      tombstoneAdd("items", keyOf(removed.supplier, removed.name));
+      tombstoneAdd("items", keyOf(removed.supplier, removed.name), removed);
       persist();
       renderOrders();
       toast("A010", 'Deleted "'+removed.name+'"');
@@ -9910,7 +10225,7 @@ function renderRecipeEditor(kind){
   html += '<textarea class="notes-input" id="recipe-notes-input" placeholder="Method / notes (optional)"'+ro+'>'+esc(recipe.notes||"")+'</textarea>';
 
   html += '<div class="section-label">Ingredients</div>';
-  html += '<table class="ingredients"><thead><tr><th style="min-width:220px">Ingredient</th><th class="ing-col-qty" style="width:76px">Qty</th><th class="ing-col-unit" style="width:128px">Unit</th><th style="width:110px;text-align:right">Cost / unit</th><th style="width:100px;text-align:right">Line total</th><th></th></tr></thead><tbody>';
+  html += '<table class="ingredients"><thead><tr><th style="min-width:220px">Ingredient</th><th class="ing-col-qty" style="width:76px">Qty</th><th class="ing-col-unit" style="width:128px">Unit</th><th style="width:110px" class="money">Cost / unit</th><th style="width:100px" class="money">Line total</th><th></th></tr></thead><tbody>';
   recipe.ingredients.forEach(function(ing, idx){
     var c = ingredientCostPerUnit(ing);
     var isEach = c.unitType === "each";
@@ -9965,11 +10280,11 @@ function renderRecipeEditor(kind){
           '<input class="cell-input num-in ing-qty ing-qty-narrow" data-kind="grams" type="number" min="0" step="1" value="'+(ing.qtyGrams==null?"":ing.qtyGrams)+'"'+ro+'>'
         ) + '</td>' +
       '<td class="hint ing-col-unit">'+ unitCell +'</td>' +
-      '<td style="text-align:right" class="cost-readout" title="'+esc(ingredientFormulaDetail(ing,c))+'">'+ (c.cost==null? '<span class="hint">no cost set</span>' : (isEach? money(c.cost) : moneyPrecise(c.cost,4))) +
+      '<td class="money cost-readout" title="'+esc(ingredientFormulaDetail(ing,c))+'">'+ (c.cost==null? '<span class="hint">no cost set</span>' : (isEach? money(c.cost) : moneyPrecise(c.cost,4))) +
         (ing.customName!==undefined && !ing.itemId ? ' <button class="icon-btn" data-action="edit-custom-cost" title="Set cost" style="color:var(--accent)"'+d+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' : '') +
         '<div class="formula-note">'+esc(ingredientFormulaShort(ing,c))+'</div>' +
       '</td>' +
-      '<td style="text-align:right" class="num">'+
+      '<td class="num money">'+
         (unitMismatch
           ? '<span class="hint" style="color:#b45309" title="This ingredient\'s unit (Weight/Volume/Each) has changed since its quantity was typed in — the quantity that\'s saved is for the OLD unit, so it can\'t safely be totalled against today\'s cost. Nothing was lost: just re-enter the quantity above in the unit shown now.">re-enter qty ⚠</span>'
           : money(lineTotal)) +
@@ -10567,7 +10882,7 @@ function onRecipeEditorClick(e){
       }
       state.recipes = state.recipes.filter(function(r){ return r.id !== recipe.id; });
       deletedRemember("recipes", recipe); // 1.2.1
-      tombstoneAdd("recipes", recipeKeyOf(name));
+      tombstoneAdd("recipes", recipeKeyOf(name), recipeType(recipe));
       var remaining = state.recipes.filter(function(r){ return recipeType(r) === kind; });
       activeIdSet(kind, remaining.length ? remaining[0].id : null);
       persist();
@@ -11199,9 +11514,18 @@ function ensureTombstoneStore(){
   state.meta.tombstones.suppliers = state.meta.tombstones.suppliers || {};
   return state.meta.tombstones;
 }
-function tombstoneAdd(kind, key){
+function tombstoneAdd(kind, key, rtype){
   if(!key) return;
-  ensureTombstoneStore()[kind][key] = new Date().toISOString();
+  var at = new Date().toISOString();
+  ensureTombstoneStore()[kind][key] = at;
+  if(kind === "items" && rtype && typeof rtype === "object"){ // 1.2.7 — the deleted item's product code, kept as long as the tombstone
+    var ic = state.meta.itemTombCodes = state.meta.itemTombCodes || {};
+    ic[key] = String(rtype.productCode || "");
+  }
+  if(kind === "recipes" && rtype){ // 1.2.7 — a batch recipe and a menu item can share a name: which one went
+    var t = state.meta.recipeTombTypes = state.meta.recipeTombTypes || {};
+    (t[key] = t[key] || {})[rtype] = at;
+  }
 }
 function tombstoned(kind, key){
   if(!key) return false;
@@ -11524,6 +11848,15 @@ function mergeSharedRecords(fileRecs){
     if(F && !L){
       if(dels[key]) return; // deleted here: the deletion is written out
       if(B && B.l !== "deleted"){ dels[key] = { at: new Date().toISOString(), name: F.rec && (F.rec.name || null), type: F.rec && (F.rec.type || null), aka: F.rec && F.rec.aka || [], old: F.rec && F.rec.old || [] }; return; } // was here, deleted here since
+      // 1.2.7 — an order deleted here is not brought back, and the ledger is told it's gone, so the other
+      // computers drop it too. An exact double of one here (same supplier, day, items and total) is just left
+      // out here (its Price varies amounts go onto the one here); it isn't deleted for everyone, as another
+      // computer may have the twin the other way round.
+      if(kind === "order" && F.rec && F.rec.order && (state.meta.deletedOrderIds || {})[F.rec.order.id]){
+        dels[key] = { at: new Date().toISOString(), name: null, type: null, aka: [], old: [] }; res.skipped = (res.skipped || 0) + 1; return;
+      }
+      var twinO = kind === "order" && F.rec && F.rec.order && !orderHasPvLine(F.rec.order) ? orderDoubleOf(F.rec.order) : null; // a copy with an invoice amount on it is never folded here: the tidy on the desktop does that
+      if(twinO){ mergeDoubleOrder(twinO, F.rec.order); res.skipped = (res.skipped || 0) + 1; return; }
       if(kind === "recipe") applySharedRecipe(F.rec, null);
       else { var o = JSON.parse(JSON.stringify(F.rec.order)); state.orders.push(o); }
       res.added++;
@@ -11852,7 +12185,7 @@ function mergeImportedItems(importedItems, mopts){
     var baseKey = key;
     if(!indexByKey.hasOwnProperty(key) && !tombstoned("items", key)){
       var lIdx = looseIdx[looseKey(supplier, name)];
-      if(lIdx !== undefined && lIdx >= 0 && !importedKeys[keyOf(state.items[lIdx].supplier, state.items[lIdx].name)]){
+      if(lIdx !== undefined && lIdx >= 0 && !importedKeys[keyOf(state.items[lIdx].supplier, state.items[lIdx].name)] && !importCodesDiffer(state.items[lIdx], imp)){
         indexByKey[key] = lIdx;
       }
     }
@@ -11925,7 +12258,12 @@ function mergeImportedItems(importedItems, mopts){
       // imported file because it hasn't been exported again since. Don't
       // resurrect it.
       counts.skippedDeleted = (counts.skippedDeleted||0) + 1;
+    } else if(looseIdx.hasOwnProperty(looseKey(supplier, name)) && state.items.some(function(it){ return looseKey(it.supplier, it.name) === looseKey(supplier, name) && !importCodesDiffer(it, imp); })){
+      // 1.2.7 — the same item under another spelling of its supplier (CHEQUERS_KITCHEN and
+      // CHEQUERS.KITCHEN) is already here, and the ledger has that one's own row too: not added twice
+      counts.skippedSpelling = (counts.skippedSpelling||0) + 1;
     } else {
+      looseIdx[looseKey(supplier, name)] = state.items.length; // 1.2.7 — a second spelling later in the same file isn't added as well
       var newItem = {
         id: uid("item"), name:name, supplier:supplier, category: txt(imp.category)||"",
         productCode: imp.productCode!=null ? String(imp.productCode) : "",
@@ -12996,8 +13334,8 @@ function renderConverter(){
     h += '<div class="conv-stats"><span><b>' + res.rows.length + '</b> products</span><span><b>' + res.skipped + '</b> blank or total rows skipped</span><span' + (res.issues.length ? ' class="bad"' : '') + '><b>' + res.issues.length + '</b> to fix</span></div>';
     if(res.autoDefaults) h += '<div class="hint">Priced by set to Auto for ' + res.autoDefaults + ' product' + (res.autoDefaults === 1 ? '' : 's') + '.</div>';
     if(res.issues.length) h += '<details class="conv-issues" open><summary>Fix these before you continue</summary><ul>' + res.issues.slice(0, 30).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + (res.issues.length > 30 ? '<li>…and ' + (res.issues.length - 30) + ' more</li>' : '') + '</ul></details>';
-    h += '<div class="conv-preview"><table><thead><tr>' + CONV_TARGETS.map(function(t){ return '<th>' + esc(t) + '</th>'; }).join("") + '</tr></thead><tbody>' +
-      res.rows.slice(0, 40).map(function(r){ return '<tr>' + r.map(function(v, j){ return '<td>' + esc(j === 5 && typeof v === "number" ? "£" + v.toFixed(2) : String(v)) + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table>' +
+    h += '<div class="conv-preview"><table><thead><tr>' + CONV_TARGETS.map(function(t, i){ return '<th' + (i === 5 ? ' class="money"' : '') + '>' + esc(t) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+      res.rows.slice(0, 40).map(function(r){ return '<tr>' + r.map(function(v, j){ return '<td' + (j === 5 ? ' class="money"' : '') + '>' + esc(j === 5 && typeof v === "number" ? "£" + v.toFixed(2) : String(v)) + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table>' +
       (res.rows.length > 40 ? '<div class="hint">First 40 of ' + res.rows.length + ' shown.</div>' : '') + '</div>';
   }
   document.getElementById("convert-body").innerHTML = h;
@@ -20147,7 +20485,7 @@ function mergeSupplierInto(fromRec, intoRec){
     if(isNum(a.price)) b.price = a.price;
     if(a.productCode) b.productCode = a.productCode;
     remap[a.id] = b.id; drop[a.id] = true;
-    tombstoneAdd("items", keyOf(a.supplier, a.name));
+    tombstoneAdd("items", keyOf(a.supplier, a.name), a);
   });
   plan.moved.forEach(function(it){ it.supplier = intoRec.name; });
   state.items = state.items.filter(function(it){ return !drop[it.id]; });
@@ -21335,6 +21673,9 @@ function restoreEverything(text, fileName, hint){
   clearTimeout(autoExportTimer); clearTimeout(supplierOrdersSyncTimer); clearTimeout(menuBackupSyncTimer);
   freezeAppStorage();
   var next = {}; Object.keys(b).forEach(function(k){ if(k !== "recipeDetails" && k !== "fullBackup" && k !== "costings") next[k] = b[k]; }); // 1.2.5 — costings
+  // 1.2.7 — the online copy: the next sync after a restore is a careful join (deleted things and doubles are
+  // left out and taken off the online copy, anything else online is asked about), whatever the backup held
+  if(next.meta && typeof next.meta === "object"){ next.meta = Object.assign({}, next.meta); next.meta.cloud = Object.assign({}, next.meta.cloud && typeof next.meta.cloud === "object" ? next.meta.cloud : {}, { rejoin: true, lastRev: 0, base: {} }); } // 1.2.7 — a full, careful join: everything online is looked at again against what was restored
   var before = {};
   var putBack = function(){ // the app data and this computer's details, back as they were
     try{
@@ -23044,7 +23385,7 @@ function healthRunAppFix(target){
         if(a.kind === "delete"){
           state.items = state.items.filter(function(x){ return x.id !== item.id; });
           deletedRemember("items", item); // 1.2.1
-          tombstoneAdd("items", keyOf(item.supplier, item.name));
+          tombstoneAdd("items", keyOf(item.supplier, item.name), item);
           return { kind: "delete", text: "Done: " + item.name + " deleted from the app. Undo (top bar) brings it back." };
         }
         if(!item.addedAt) item.addedAt = new Date().toISOString(); // marks it as new, so the sync adds a row for it
@@ -23824,6 +24165,7 @@ startStep(initColourTheme);
 startStep(initDesktopSync);
 startStep(initHealthUI); // V5.7.11 — background ledger check (report only)
 startStep(initOrdersSync);
+startStep(function(){ setTimeout(scheduleDoublesTidyV127, 3000); }); // 1.2.7 — once, after the ledger has been read
 startStep(initMenuBackupSync);
 startStep(function(){ Promise.resolve(maybeOfferNewClientSetup()).then(function(shown){ if(!shown) setTimeout(function(){ runFileCheck(); }, 5000); }); }); // 1.0.4; 1.0.5 — then the file check
 startStep(startMenuBackupHeartbeat);
@@ -23984,9 +24326,9 @@ window.addEventListener("focus", applyBackupFlashState);
       var o = local.obj, i = list.indexOf(o);
       if (i >= 0) list.splice(i, 1);
       if (typeof deletedRemember === "function" && kind !== "order") deletedRemember(kind + "s", o, row.updated_by || "another device"); // desktop 1.2.1: kept so it can be brought back
-      if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name));
+      if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name), o);
       if (kind === "supplier") tombstoneAdd("suppliers", supplierKeyOf(o.name));
-      if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name));
+      if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name), o.type === "menuitem" ? "menuitem" : "batch");
       return;
     }
     var d = row.data;
@@ -24009,7 +24351,7 @@ window.addEventListener("focus", applyBackupFlashState);
   // `gen` changes whenever the signed-in account changes (sign in, sign out,
   // or another tab doing either). Work started under an older gen is dropped
   // when it finishes, so a late reply can never undo a sign-out.
-  var session = null, gen = 0;
+  var session = null, gen = 0, settled = false;
   function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
   session = readSession();
   function storeSession(s) { session = s; try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) {} }
@@ -24113,6 +24455,173 @@ window.addEventListener("focus", applyBackupFlashState);
     });
   }
 
+  // ---------- 1.2.7: what's already here, and the careful join ----------
+  // Loose keys: a supplier spelt CHEQUERS_KITCHEN, CHEQUERS.KITCHEN or Chequers Kitchen is one supplier.
+  function looseItemKey(d) { return typeof itemLooseKeyPlain === "function" ? itemLooseKeyPlain(d.supplier, d.name) : keyOf(d.supplier, d.name); }
+  function looseSupplierKey(n) { var k = typeof ledgerSupplierKey === "function" ? ledgerSupplierKey(n) : ""; return k || String(n || "").trim().toLowerCase(); }
+  function whatsHere() {
+    var h = { items: {}, suppliers: {}, recipes: {}, tombItems: {} };
+    // each points at the record here ("kind:id"), so a twin that is being deleted in the same pull doesn't count
+    h.itemCodes = {};
+    state.items.forEach(function (it) { var lk = looseItemKey(it); h.items[lk] = "item:" + (idOf("item", it) || ""); h.itemCodes[lk] = it.productCode || ""; });
+    (state.suppliers || []).forEach(function (sp) { h.suppliers[looseSupplierKey(sp.name)] = "supplier:" + (idOf("supplier", sp) || ""); });
+    state.recipes.forEach(function (r) { try { h.recipes[NAMEKEY.recipe(recipeData(r))] = "recipe:" + (idOf("recipe", r) || ""); } catch (e) {} });
+    try {
+      var tb = ensureTombstoneStore().items;
+      Object.keys(tb).forEach(function (k) { var i = k.indexOf("||"); if (i > 0) h.tombItems[looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) })] = true; });
+    } catch (e) {}
+    return h;
+  }
+  function noteHere(h, r) {
+    var d = r.data || {};
+    if (r.kind === "item") { h.items[looseItemKey(d)] = true; if (h.itemCodes) h.itemCodes[looseItemKey(d)] = d.productCode || ""; }
+    else if (r.kind === "supplier") h.suppliers[looseSupplierKey(d.name)] = true;
+    else if (r.kind === "recipe") h.recipes[NAMEKEY.recipe(d)] = true;
+  }
+  // Why an online record that this device has never seen is left out: "deleted" (deleted here on
+  // purpose; only trusted on a careful join, where this device has no agreed state to go by) or
+  // "double" (already here: same item or supplier under another spelling, same recipe name, or an
+  // order with the same supplier, day, items and total).
+  function skipWhy(r, careful, h, latest) {
+    var d = r.data || {};
+    var twin = function (t) { return !!t && !(typeof t === "string" && latest && latest[t] && latest[t].deleted); };
+    try {
+      if (r.kind === "order") {
+        if ((state.meta.deletedOrderIds || {})[r.key] || (state.meta.sharedDeleted || {})["order:" + r.key]) return "deleted";
+        // a copy with an invoice amount on it is never a double here (it could belong to an order that isn't here yet)
+        var x = typeof orderHasPvLine === "function" && orderHasPvLine(d) ? null : orderDoubleOf(d, state.orders.filter(function (o) { return o && twin("order:" + o.id); }));
+        if (x) { if (typeof mergeDoubleOrder === "function") mergeDoubleOrder(x, d); return "double"; }
+        return "";
+      }
+      if (r.kind === "item") {
+        var lk = looseItemKey(d);
+        // the same item only when the product codes match, or neither has one
+        var c1 = String((h.itemCodes && h.itemCodes[lk]) || "").trim().toLowerCase(), c2 = String(d.productCode || "").trim().toLowerCase();
+        if (twin(h.items[lk]) && c1 === c2) return "double";
+        if (careful) {
+          var exact = tombstoned("items", keyOf(d.supplier, d.name)), loose = !exact && h.tombItems[lk];
+          // deleted here under this spelling; or under another spelling, when that's surely the same item (no code
+          // online, or the deleted one's code is known and the same). Otherwise it is asked about in the box.
+          if (exact && !deletedOtherCode(d, lk)) return "deleted";
+          if (loose && !deletedOtherCode(d, lk) && (!String(d.productCode || "").trim() || deletedSameCode(d, lk))) return "deleted";
+        }
+        return "";
+      }
+      if (r.kind === "supplier") {
+        if (twin(h.suppliers[looseSupplierKey(d.name)])) return "double";
+        if (careful && tombstoned("suppliers", supplierKeyOf(d.name))) return "deleted";
+        return "";
+      }
+      if (r.kind === "recipe") {
+        if (twin(h.recipes[NAMEKEY.recipe(d)])) return "double";
+        if (careful && tombstoned("recipes", recipeKeyOf(d.name)) && recipeDeletedAs(d)) return "deleted";
+      }
+    } catch (e) {}
+    return "";
+  }
+  // 1.2.7 — a double left out here is kept aside (at most 3000), in case its twin here is later taken away
+  function park(m, r) {
+    m.parked = m.parked || {};
+    if (Object.keys(m.parked).length >= 3000) return;
+    m.parked[r.kind + ":" + r.key] = { kind: r.kind, key: r.key, data: r.data, fp: r.fp, deleted: false };
+  }
+  // An item deleted here whose kept copy had a product code is a different item from one with another code.
+  // Deletions with no kept copy (from before 1.2.1) go by name, as before.
+  function deletedOtherCode(d, lk) {
+    try {
+      var c = String(d.productCode || "").trim().toLowerCase(); if (!c) return false;
+      var codes = [], ic = state.meta.itemTombCodes || {};
+      Object.keys(ic).forEach(function (k) { var i = k.indexOf("||"); if (i > 0 && tombstoned("items", k) && looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) }) === lk) codes.push(String(ic[k] || "").trim().toLowerCase()); }); // only items still deleted
+      if (codes.length) return codes.every(function (c2) { return c2 && c2 !== c; }); // kept with the tombstone itself
+      var seen = (typeof deletedList === "function" ? deletedList() : []).filter(function (x) { return x && x.kind === "items" && looseItemKey({ supplier: x.supplier, name: x.name }) === lk; });
+      if (!seen.length) return false;
+      return seen.every(function (x) { var c2 = String(x.data && x.data.productCode || "").trim().toLowerCase(); return c2 && c2 !== c; });
+    } catch (e) { return false; }
+  }
+  // the item deleted here under another spelling is known to have this same product code
+  function deletedSameCode(d, lk) {
+    try {
+      var c = String(d.productCode || "").trim().toLowerCase(), ic = state.meta.itemTombCodes || {}, same = false;
+      if (!c) return false;
+      Object.keys(ic).forEach(function (k) { var i = k.indexOf("||"); if (i > 0 && tombstoned("items", k) && looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) }) === lk && String(ic[k] || "").trim().toLowerCase() === c) same = true; });
+      if (same) return true;
+      return (typeof deletedList === "function" ? deletedList() : []).some(function (x) { return x && x.kind === "items" && looseItemKey({ supplier: x.supplier, name: x.name }) === lk && String(x.data && x.data.productCode || "").trim().toLowerCase() === c; });
+    } catch (e) { return false; }
+  }
+  // A batch recipe and a menu item can share a name: a recipe deleted here only counts for the same type.
+  // Deletions from before 1.2.1 didn't keep the type, so for those the name is enough.
+  function recipeDeletedAs(d) {
+    try {
+      var nm = recipeKeyOf(d.name), ty = d.type === "menuitem" ? "menuitem" : "batch";
+      var tt = (state.meta.recipeTombTypes || {})[nm];
+      if (tt) return !!tt[ty];
+      var seen = (typeof deletedList === "function" ? deletedList() : []).filter(function (x) { return x && x.kind === "recipes" && x.key === nm && x.rtype; });
+      return !seen.length || seen.some(function (x) { return x.rtype === ty; });
+    } catch (e) { return true; }
+  }
+  // The box on a careful join: what the online copy has that this device doesn't, and a choice.
+  // Resolves "add" or "keep". Nothing is changed until a button is clicked.
+  function askJoin(rows, g) {
+    return new Promise(function (resolve) {
+      var n = { item: 0, supplier: 0, recipe: 0, order: 0 }, bySup = {};
+      rows.forEach(function (r) {
+        n[r.kind]++;
+        if (r.kind === "item") { var sp = (typeof supplierDisplayName === "function" ? supplierDisplayName(r.data.supplier) : r.data.supplier) || "Unassigned"; bySup[sp] = (bySup[sp] || 0) + 1; }
+      });
+      var plural = function (c, one, many) { return c + " " + (c === 1 ? one : many); };
+      var lines = [];
+      if (n.item) lines.push(plural(n.item, "item", "items") + " on the Order Sheet");
+      if (n.recipe) lines.push(plural(n.recipe, "recipe", "recipes"));
+      if (n.order) lines.push(plural(n.order, "saved order", "saved orders"));
+      if (n.supplier) lines.push(plural(n.supplier, "supplier", "suppliers"));
+      var sups = Object.keys(bySup).sort(function (a, b) { return bySup[b] - bySup[a] || a.localeCompare(b); });
+      var old = document.getElementById("cloud-join"); if (old) old.remove();
+      var wrap = document.createElement("div"); wrap.id = "cloud-join";
+      wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px";
+      var box = document.createElement("div");
+      box.style.cssText = "background:#fff;color:#222;border-radius:12px;max-width:460px;width:100%;max-height:90vh;overflow:auto;padding:20px;font:14px/1.45 -apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)";
+      box.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px">The online copy has things this computer doesn\'t</h3>' +
+        '<p style="margin:0 0 8px">Before they are added here, check they should be:</p><ul class="cj-list" style="margin:0 0 10px;padding-left:20px"></ul>' +
+        '<details class="cj-sups" style="margin:0 0 12px"><summary style="cursor:pointer">Items by supplier</summary><ul style="margin:6px 0 0;padding-left:20px"></ul></details>' +
+        '<p style="margin:0 0 6px"><b>Add them</b>: they are added here too.</p>' +
+        '<p style="margin:0 0 14px"><b>Keep this computer\'s data</b>: they are not added, and they are taken off the online copy, so the iPads and the web app match this computer.</p>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="cloud-join-keep">Keep this computer\'s data</button><button type="button" id="cloud-join-add" style="background:#166e30;color:#fff;border:0">Add them</button></div>';
+      var ul = box.querySelector(".cj-list");
+      lines.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+      var su = box.querySelector(".cj-sups ul");
+      if (!sups.length) box.querySelector(".cj-sups").remove();
+      sups.forEach(function (sp) { var li = document.createElement("li"); li.textContent = sp + ": " + bySup[sp]; su.appendChild(li); });
+      box.querySelectorAll("button").forEach(function (b) { b.style.padding = b.style.padding || "8px 14px"; b.style.borderRadius = "8px"; b.style.cursor = "pointer"; if (!b.style.border) b.style.border = "1px solid #ccc"; if (!b.style.background) b.style.background = "#fff"; });
+      var done = function (c) { wrap.remove(); resolve(c); };
+      box.querySelector("#cloud-join-add").onclick = function () { done("add"); };
+      box.querySelector("#cloud-join-keep").onclick = function () { done("keep"); };
+      wrap.appendChild(box); document.body.appendChild(wrap);
+      setStatus("syncing");
+      var watch = setInterval(function () { if (g !== gen) { clearInterval(watch); wrap.remove(); resolve("keep"); } }, 1000); // signed out meanwhile: the result is dropped (stale)
+      var oldDone = done; done = function (c) { clearInterval(watch); oldDone(c); };
+    });
+  }
+  // One line in the error log when this device joins the online copy or takes things in from it
+  function reportSync(join, took, skipped, kept, removedOnline, choice) {
+    try {
+      var tookN = took.item + took.supplier + took.recipe + took.order + took.removed, skipN = skipped.deleted + skipped.double;
+      if (!join && !tookN && !skipN) return;
+      var parts = [];
+      var cnt = function (c, one, many) { return c + " " + (c === 1 ? one : many); };
+      parts.push("took in " + cnt(took.item, "item", "items") + ", " + cnt(took.recipe, "recipe", "recipes") + ", " + cnt(took.order, "order", "orders") + ", " + cnt(took.supplier, "supplier", "suppliers") +
+        (took.removed ? ", " + took.removed + " deleted on another device" : ""));
+      if (skipN) parts.push("left out " + skipped.deleted + " deleted here and " + skipped.double + " already here (taken off the online copy too)");
+      if (choice === "keep") parts.push("chose Keep this computer's data: " + kept + " not added and taken off the online copy");
+      else if (choice === "add") parts.push("chose Add them");
+      var msg = (join ? "Joined the online copy: " : "Online copy: ") + parts.join("; ");
+      var who = (typeof computerName === "function" && computerName()) || computer();
+      if (window.desktopErrorLog && typeof window.desktopErrorLog.write === "function") Promise.resolve(window.desktopErrorLog.write("Online copy", msg, join ? "join" : "sync", who)).catch(function () {});
+      lastReport = msg;
+      if (skipN && typeof toast === "function") toast("A116", "Online copy: left out " + skipN + " thing" + (skipN === 1 ? "" : "s") + " that " + (skipN === 1 ? "was" : "were") + " deleted here or already here, and took " + (skipN === 1 ? "it" : "them") + " off the online copy too");
+    } catch (e) {}
+  }
+  var lastReport = "";
+
   // ---------- one sync ----------
   var running = null, queued = null, rejectRetried = false, status = { state: "idle", at: null, error: "" };
   var APPLY_ORDER = { item: 0, supplier: 1, recipe: 2, order: 3 };
@@ -24137,9 +24646,12 @@ window.addEventListener("focus", applyBackupFlashState);
     if (!m.accountId && session.uid) { m.accountId = session.uid; m.account = session.email; }
     setStatus("syncing");
     var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 };
+    var twinGone = false; // 1.2.7 — a record here was taken off as a double by another device
+    var took = { item: 0, supplier: 0, recipe: 0, order: 0, removed: 0 }, skipped = { deleted: 0, double: 0 }, kept = 0, removedOnline = 0, joinChoice = "", wasJoin = !m.lastRev || !!m.rejoin; // 1.2.7
     running = pullSince(m.lastRev, g).then(function (rows) {
       stale(g);
-      var firstMeeting = !m.lastRev;
+      // 1.2.7 — a careful join: this device's first sync, or its first after Restore everything
+      var firstMeeting = !m.lastRev || !!m.rejoin;
       // first meetings: give local records the ids of same-named online ones,
       // live ones first, then (on this device's very first sync) deleted ones
       var live = {}, gone = {};
@@ -24157,6 +24669,12 @@ window.addEventListener("focus", applyBackupFlashState);
       if (giveIds(live, gone)) changed = true;
       var local = snapshot(), base = m.base, maxRev = m.lastRev;
       var latest = {}; rows.forEach(function (r) { latest[r.kind + ":" + r.key] = r; if (r.rev > maxRev) maxRev = r.rev; });
+      var here = whatsHere(), hasData = !!(state.items.length || state.orders.length || state.recipes.length);
+      var incoming = [];
+      function take(r, l) {
+        applyRemote(r, l); applied++; changed = true;
+        if (r.deleted) took.removed++; else { took[r.kind]++; noteHere(here, r); }
+      }
 
       // 1. online changes (items before recipes, so ingredients can link)
       Object.keys(latest).filter(function (k) { return KINDS.indexOf(latest[k].kind) >= 0; })
@@ -24167,7 +24685,10 @@ window.addEventListener("focus", applyBackupFlashState);
           // nothing new online (but a deletion still applies to a record brought back here, e.g. by Undo)
           if (rfp === bfp && !(r.deleted && l)) return;
           if (r.deleted) { // a deletion wins over an edit made here
-            if (l) { applyRemote(r, l); applied++; }
+            var dupDel = !!(r.data && r.data.dup);
+            if (m.parked && m.parked[k] && !dupDel) { delete m.parked[k]; changed = true; } // the parked copy itself was deleted on purpose
+            if (l && dupDel) twinGone = true;
+            if (l) take(r, l);
             base[k] = { fp: "deleted", nk: (r.data && r.data.nk) || (b && b.nk) || (l && l.nk) || null, deleted: true };
             changed = true; return;
           }
@@ -24177,29 +24698,86 @@ window.addEventListener("focus", applyBackupFlashState);
             if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
             conflicts++; return;
           }
-          applyRemote(r, l); applied++; changed = true;
+          if (!l && !b) { // 1.2.7 — new online and never seen on this device
+            var why = skipWhy(r, firstMeeting, here, latest);
+            if (why) { // deleted here, or already here under another spelling or id: left out
+              skipped[why]++; changed = true;
+              // taken off the online copy below only when deleted here, or on a careful join: a double met in
+              // everyday sharing is just left out here, as another device may hold the twin the other way round
+              if (why === "deleted" || firstMeeting) base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data), dup: why === "double" };
+              if (why === "double") park(m, r); // kept aside: it comes back if its twin here is taken away as a double
+              return;
+            }
+            if (firstMeeting && hasData) { incoming.push(k); return; } // asked about below, never merged in blind
+          }
+          take(r, l);
           base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) };
         });
-      if (applied) relink();
-      if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
 
-      // 2. this device's changes and deletions, compared with the agreed state
-      var now = snapshot(), out = [];
-      Object.keys(now).forEach(function (k) {
-        var n = now[k], b = base[k];
-        if (b && !b.deleted && b.fp === n.fp) return;
-        out.push({ k: k, nb: { fp: n.fp, nk: n.nk },
-          row: { kind: n.kind, key: n.id, data: n.data, fp: n.fp, deleted: false, updated_by: computer() } });
+      // 1.2.7 — a careful join with things online that this device doesn't have: the person chooses
+      var decided = incoming.length ? askJoin(incoming.map(function (k) { return latest[k]; }), g) : Promise.resolve("add");
+      return decided.then(function (choice) {
+        stale(g);
+        joinChoice = incoming.length ? choice : "";
+        // the ledger may have brought some in while the box was open: look again at what's here
+        var hereNow = incoming.length ? snapshot() : {};
+        if (incoming.length) here = whatsHere();
+        incoming.forEach(function (k) {
+          var r = latest[k];
+          if (hereNow[k]) { // here now, same id: nothing to add or delete; the newer Price varies prices are kept
+            if (r.kind === "order" && hereNow[k].obj) {
+              if (typeof mergeOrderPrices === "function") mergeOrderPrices(hereNow[k].obj, r.data);
+              if (typeof mergeDoubleOrder === "function") mergeDoubleOrder(hereNow[k].obj, r.data); // lines without the Price varies mark here, or in another place
+            }
+            base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; return;
+          }
+          if (choice === "add") {
+            var tg = typeof tidyGoneV127 === "object" ? tidyGoneV127 : {};
+            if (tg[r.kind + ":" + r.key]) { kept++; base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; return; } // taken off by the 1.2.7 tidy while the box was open: stays off, and goes off online too below
+            if (skipWhy(r, false, here, latest)) { park(m, r); skipped.double++; base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data), dup: true }; changed = true; return; } // a double of one just added
+            take(r, null);
+          } else kept++;
+          base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; // kept here only: the deletion goes up below
+        });
+        // 1.2.7 — a twin here was taken off as a double elsewhere: a parked copy whose twin has gone comes back,
+        // so two devices each tidying away the other's copy can't lose both
+        if (twinGone && m.parked) {
+          var nowHere = snapshot(), h2 = whatsHere();
+          // copies still live online first (left out in everyday sharing), then ones this device took off itself
+          Object.keys(m.parked).sort(function (a, b) { return (base[a] ? 1 : 0) - (base[b] ? 1 : 0); }).forEach(function (k) {
+            var p = m.parked[k];
+            if (nowHere[k]) { delete m.parked[k]; changed = true; return; }
+            if (skipWhy(p, false, h2, latest)) return;
+            // the online copy keeps a deleted id deleted, so it comes back under a new id and goes up as a new record
+            var nk2 = p.kind === "order" ? uid("order") : newId(p.kind), d2 = clone(p.data || {});
+            if (p.kind === "order") d2.id = nk2;
+            var p2 = { kind: p.kind, key: nk2, data: d2, fp: p.fp, deleted: false };
+            applyRemote(p2, null); applied++; changed = true; noteHere(h2, p2);
+            delete m.parked[k];
+          });
+        }
+        if (applied) relink();
+        if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
+
+        // 2. this device's changes and deletions, compared with the agreed state
+        var now = snapshot(), out = [];
+        Object.keys(now).forEach(function (k) {
+          var n = now[k], b = base[k];
+          if (b && !b.deleted && b.fp === n.fp) return;
+          out.push({ k: k, nb: { fp: n.fp, nk: n.nk },
+            row: { kind: n.kind, key: n.id, data: n.data, fp: n.fp, deleted: false, updated_by: computer() } });
+        });
+        Object.keys(base).forEach(function (k) {
+          var b = base[k]; if (b.deleted || now[k]) return;
+          var kind = k.slice(0, k.indexOf(":")), id = k.slice(k.indexOf(":") + 1);
+          out.push({ k: k, nb: { fp: "deleted", nk: b.nk || null, deleted: true },
+            row: { kind: kind, key: id, data: b.nk ? { nk: b.nk, seen: [{ nk: b.nk, fp: b.fp }], dup: !!b.dup } : (b.dup ? { dup: true } : null), fp: "deleted", deleted: true, updated_by: computer() } });
+          removedOnline++;
+        });
+        sent = out.length;
+        if (out.length) changed = true;
+        return push(out, base, g, info);
       });
-      Object.keys(base).forEach(function (k) {
-        var b = base[k]; if (b.deleted || now[k]) return;
-        var kind = k.slice(0, k.indexOf(":")), id = k.slice(k.indexOf(":") + 1);
-        out.push({ k: k, nb: { fp: "deleted", nk: b.nk || null, deleted: true },
-          row: { kind: kind, key: id, data: b.nk ? { nk: b.nk, seen: [{ nk: b.nk, fp: b.fp }] } : null, fp: "deleted", deleted: true, updated_by: computer() } });
-      });
-      sent = out.length;
-      if (out.length) changed = true;
-      return push(out, base, g, info);
     }).then(function () {
       var retry = info.rejected && !rejectRetried;
       rejectRetried = !!info.rejected;
@@ -24209,6 +24787,9 @@ window.addEventListener("focus", applyBackupFlashState);
         if (typeof toast === "function") toast("Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
         setTimeout(syncOnce, 0);
       }
+      if (m.rejoin) { delete m.rejoin; changed = true; } // 1.2.7 — the careful join is done
+      reportSync(wasJoin, took, skipped, kept, removedOnline, joinChoice);
+      if (!info.rejected) settled = true; // 1.2.7 — the one-off tidy waits for this
       setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, sent: sent, conflicts: conflicts });
     }, function (e) {
       if (e && e.stale) return;
@@ -24343,7 +24924,7 @@ window.addEventListener("focus", applyBackupFlashState);
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, email: session ? session.email : "" }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();

@@ -1,14 +1,14 @@
 {
-  "version": "1.2.6",
+  "version": "1.2.7",
   "minApp": "1.0.6",
-  "sha256": "5871980ae64489d270e34361aafbe479b74008a2a4c3ffd3e0e1feb2a2e6ef8e",
-  "notes": "Settings is now in the menu down the left, under Costing (and in the app menu, ⌘, or Ctrl+,). Costing: the Price varies list starts closed; click its heading or the “to price” tile to open it. Order Sheet: Jump to supplier on “Items missing a price” shows only that supplier’s items with no price; each one drops off once it has a price, then the full list comes back. Costings spreadsheet: Date from and Date to for each period on Summary, only weeks with spend on Spend over time, the dates in the Orders heading, and money columns centred on every tab. The app also has a security policy now, so the window can’t run code from anywhere else.",
-  "sig": "zgb44qhuWhc1Q4miUs9SSKHYtYvUo3j5I6Gx7ua1LScGBjc+4qpqaFrHNwzGE5/z2Jf2hwYhSYxMaLYLXbDUAg==",
-  "page": "index-1.2.6.html",
+  "sha256": "84bac5d16f1b50b51c33fda69d86a6f101a865619625899e2795f7354cbb46e3",
+  "notes": "Online copy: things deleted on this computer are never brought back, and an item or saved order that is already here (the same item under another spelling of its supplier, like CHEQUERS_KITCHEN and CHEQUERS.KITCHEN, or an order with the same supplier, day, items and total) is not added twice. When a computer first joins the online copy, or after Restore everything, a box shows what the online copy has that this computer doesn’t: Add them, or Keep this computer’s data. The error log notes each join. After updating, the app tidies up once (a backup is saved first): doubled saved orders and doubled items go, and on a computer that got back things it had deleted, those go too. It may ask one or two Keep or Remove questions, then shows Tidy complete with what was removed. Costing: weeks with nothing spent are left out of the graph. Money columns are centred on every tab.",
+  "sig": "/PHcu7IhU7BWVpbBUOK0YH2wkJcMBNodzrmr1GL1/O8m0FMwlq8JpOQMbBWhFVkwNhRKX2mx+0m31WBZ1Xy6CQ==",
+  "page": "index-1.2.7.html",
   "guides": {
-    "Complete-Guide.pdf": "50f7e443429b3804e9b089a7f3e5592da079e3f56ca3b5945e5e75acd1ffc162",
-    "Quick-Guide.pdf": "31cdf6a2484e9daadb4855fc2a5d6dc1731285cf424b7638ed93cfe6dd187d84",
-    "When-Something-Goes-Wrong.pdf": "bd3c5d45bb64e7ca72df248263797c583d5ed115531a8fd69f97713b8ad03fc8"
+    "Complete-Guide.pdf": "2f423c1c2357571e34bcb6d7b442abbc5a07fac1d20e2112fc51bec30691844a",
+    "Quick-Guide.pdf": "54f78f461d2fbd400ccb4bce4fc3078d7c3c99591e179850a9de6476f7b820c9",
+    "When-Something-Goes-Wrong.pdf": "d0b632b56bbdb61c1090daa6b28dbdfb9d3c5dc0a41153862f7230a847ecac8f"
   },
-  "guidesSig": "UshUkjEwzdE2lzYeTprqRF8EGrKLaBKg/vO87ZeSdndlyn1UCzcR7o2aw8FXqA3ajkNZbuLjnZER7Nbbm0JSDg=="
+  "guidesSig": "cGR6ySCOYc7f5lGzWvajp+Sb/g/ipyivlaSg4y756WhsUgWz20qRXeHFuj25JjfXfr/t9aWn4y5Nn3rMdeeuBw=="
 }
