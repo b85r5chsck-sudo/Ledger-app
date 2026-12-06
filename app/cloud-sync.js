@@ -145,9 +145,9 @@
       var o = local.obj, i = list.indexOf(o);
       if (i >= 0) list.splice(i, 1);
       if (typeof deletedRemember === "function" && kind !== "order") deletedRemember(kind + "s", o, row.updated_by || "another device"); // desktop 1.2.1: kept so it can be brought back
-      if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name));
+      if (kind === "item") tombstoneAdd("items", keyOf(o.supplier, o.name), o);
       if (kind === "supplier") tombstoneAdd("suppliers", supplierKeyOf(o.name));
-      if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name));
+      if (kind === "recipe") tombstoneAdd("recipes", recipeKeyOf(o.name), o.type === "menuitem" ? "menuitem" : "batch");
       return;
     }
     var d = row.data;
@@ -170,7 +170,7 @@
   // `gen` changes whenever the signed-in account changes (sign in, sign out,
   // or another tab doing either). Work started under an older gen is dropped
   // when it finishes, so a late reply can never undo a sign-out.
-  var session = null, gen = 0;
+  var session = null, gen = 0, settled = false;
   function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
   session = readSession();
   function storeSession(s) { session = s; try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) {} }
@@ -274,6 +274,173 @@
     });
   }
 
+  // ---------- 1.2.7: what's already here, and the careful join ----------
+  // Loose keys: a supplier spelt CHEQUERS_KITCHEN, CHEQUERS.KITCHEN or Chequers Kitchen is one supplier.
+  function looseItemKey(d) { return typeof itemLooseKeyPlain === "function" ? itemLooseKeyPlain(d.supplier, d.name) : keyOf(d.supplier, d.name); }
+  function looseSupplierKey(n) { var k = typeof ledgerSupplierKey === "function" ? ledgerSupplierKey(n) : ""; return k || String(n || "").trim().toLowerCase(); }
+  function whatsHere() {
+    var h = { items: {}, suppliers: {}, recipes: {}, tombItems: {} };
+    // each points at the record here ("kind:id"), so a twin that is being deleted in the same pull doesn't count
+    h.itemCodes = {};
+    state.items.forEach(function (it) { var lk = looseItemKey(it); h.items[lk] = "item:" + (idOf("item", it) || ""); h.itemCodes[lk] = it.productCode || ""; });
+    (state.suppliers || []).forEach(function (sp) { h.suppliers[looseSupplierKey(sp.name)] = "supplier:" + (idOf("supplier", sp) || ""); });
+    state.recipes.forEach(function (r) { try { h.recipes[NAMEKEY.recipe(recipeData(r))] = "recipe:" + (idOf("recipe", r) || ""); } catch (e) {} });
+    try {
+      var tb = ensureTombstoneStore().items;
+      Object.keys(tb).forEach(function (k) { var i = k.indexOf("||"); if (i > 0) h.tombItems[looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) })] = true; });
+    } catch (e) {}
+    return h;
+  }
+  function noteHere(h, r) {
+    var d = r.data || {};
+    if (r.kind === "item") { h.items[looseItemKey(d)] = true; if (h.itemCodes) h.itemCodes[looseItemKey(d)] = d.productCode || ""; }
+    else if (r.kind === "supplier") h.suppliers[looseSupplierKey(d.name)] = true;
+    else if (r.kind === "recipe") h.recipes[NAMEKEY.recipe(d)] = true;
+  }
+  // Why an online record that this device has never seen is left out: "deleted" (deleted here on
+  // purpose; only trusted on a careful join, where this device has no agreed state to go by) or
+  // "double" (already here: same item or supplier under another spelling, same recipe name, or an
+  // order with the same supplier, day, items and total).
+  function skipWhy(r, careful, h, latest) {
+    var d = r.data || {};
+    var twin = function (t) { return !!t && !(typeof t === "string" && latest && latest[t] && latest[t].deleted); };
+    try {
+      if (r.kind === "order") {
+        if ((state.meta.deletedOrderIds || {})[r.key] || (state.meta.sharedDeleted || {})["order:" + r.key]) return "deleted";
+        // a copy with an invoice amount on it is never a double here (it could belong to an order that isn't here yet)
+        var x = typeof orderHasPvLine === "function" && orderHasPvLine(d) ? null : orderDoubleOf(d, state.orders.filter(function (o) { return o && twin("order:" + o.id); }));
+        if (x) { if (typeof mergeDoubleOrder === "function") mergeDoubleOrder(x, d); return "double"; }
+        return "";
+      }
+      if (r.kind === "item") {
+        var lk = looseItemKey(d);
+        // the same item only when the product codes match, or neither has one
+        var c1 = String((h.itemCodes && h.itemCodes[lk]) || "").trim().toLowerCase(), c2 = String(d.productCode || "").trim().toLowerCase();
+        if (twin(h.items[lk]) && c1 === c2) return "double";
+        if (careful) {
+          var exact = tombstoned("items", keyOf(d.supplier, d.name)), loose = !exact && h.tombItems[lk];
+          // deleted here under this spelling; or under another spelling, when that's surely the same item (no code
+          // online, or the deleted one's code is known and the same). Otherwise it is asked about in the box.
+          if (exact && !deletedOtherCode(d, lk)) return "deleted";
+          if (loose && !deletedOtherCode(d, lk) && (!String(d.productCode || "").trim() || deletedSameCode(d, lk))) return "deleted";
+        }
+        return "";
+      }
+      if (r.kind === "supplier") {
+        if (twin(h.suppliers[looseSupplierKey(d.name)])) return "double";
+        if (careful && tombstoned("suppliers", supplierKeyOf(d.name))) return "deleted";
+        return "";
+      }
+      if (r.kind === "recipe") {
+        if (twin(h.recipes[NAMEKEY.recipe(d)])) return "double";
+        if (careful && tombstoned("recipes", recipeKeyOf(d.name)) && recipeDeletedAs(d)) return "deleted";
+      }
+    } catch (e) {}
+    return "";
+  }
+  // 1.2.7 — a double left out here is kept aside (at most 3000), in case its twin here is later taken away
+  function park(m, r) {
+    m.parked = m.parked || {};
+    if (Object.keys(m.parked).length >= 3000) return;
+    m.parked[r.kind + ":" + r.key] = { kind: r.kind, key: r.key, data: r.data, fp: r.fp, deleted: false };
+  }
+  // An item deleted here whose kept copy had a product code is a different item from one with another code.
+  // Deletions with no kept copy (from before 1.2.1) go by name, as before.
+  function deletedOtherCode(d, lk) {
+    try {
+      var c = String(d.productCode || "").trim().toLowerCase(); if (!c) return false;
+      var codes = [], ic = state.meta.itemTombCodes || {};
+      Object.keys(ic).forEach(function (k) { var i = k.indexOf("||"); if (i > 0 && tombstoned("items", k) && looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) }) === lk) codes.push(String(ic[k] || "").trim().toLowerCase()); }); // only items still deleted
+      if (codes.length) return codes.every(function (c2) { return c2 && c2 !== c; }); // kept with the tombstone itself
+      var seen = (typeof deletedList === "function" ? deletedList() : []).filter(function (x) { return x && x.kind === "items" && looseItemKey({ supplier: x.supplier, name: x.name }) === lk; });
+      if (!seen.length) return false;
+      return seen.every(function (x) { var c2 = String(x.data && x.data.productCode || "").trim().toLowerCase(); return c2 && c2 !== c; });
+    } catch (e) { return false; }
+  }
+  // the item deleted here under another spelling is known to have this same product code
+  function deletedSameCode(d, lk) {
+    try {
+      var c = String(d.productCode || "").trim().toLowerCase(), ic = state.meta.itemTombCodes || {}, same = false;
+      if (!c) return false;
+      Object.keys(ic).forEach(function (k) { var i = k.indexOf("||"); if (i > 0 && tombstoned("items", k) && looseItemKey({ supplier: k.slice(0, i), name: k.slice(i + 2) }) === lk && String(ic[k] || "").trim().toLowerCase() === c) same = true; });
+      if (same) return true;
+      return (typeof deletedList === "function" ? deletedList() : []).some(function (x) { return x && x.kind === "items" && looseItemKey({ supplier: x.supplier, name: x.name }) === lk && String(x.data && x.data.productCode || "").trim().toLowerCase() === c; });
+    } catch (e) { return false; }
+  }
+  // A batch recipe and a menu item can share a name: a recipe deleted here only counts for the same type.
+  // Deletions from before 1.2.1 didn't keep the type, so for those the name is enough.
+  function recipeDeletedAs(d) {
+    try {
+      var nm = recipeKeyOf(d.name), ty = d.type === "menuitem" ? "menuitem" : "batch";
+      var tt = (state.meta.recipeTombTypes || {})[nm];
+      if (tt) return !!tt[ty];
+      var seen = (typeof deletedList === "function" ? deletedList() : []).filter(function (x) { return x && x.kind === "recipes" && x.key === nm && x.rtype; });
+      return !seen.length || seen.some(function (x) { return x.rtype === ty; });
+    } catch (e) { return true; }
+  }
+  // The box on a careful join: what the online copy has that this device doesn't, and a choice.
+  // Resolves "add" or "keep". Nothing is changed until a button is clicked.
+  function askJoin(rows, g) {
+    return new Promise(function (resolve) {
+      var n = { item: 0, supplier: 0, recipe: 0, order: 0 }, bySup = {};
+      rows.forEach(function (r) {
+        n[r.kind]++;
+        if (r.kind === "item") { var sp = (typeof supplierDisplayName === "function" ? supplierDisplayName(r.data.supplier) : r.data.supplier) || "Unassigned"; bySup[sp] = (bySup[sp] || 0) + 1; }
+      });
+      var plural = function (c, one, many) { return c + " " + (c === 1 ? one : many); };
+      var lines = [];
+      if (n.item) lines.push(plural(n.item, "item", "items") + " on the Order Sheet");
+      if (n.recipe) lines.push(plural(n.recipe, "recipe", "recipes"));
+      if (n.order) lines.push(plural(n.order, "saved order", "saved orders"));
+      if (n.supplier) lines.push(plural(n.supplier, "supplier", "suppliers"));
+      var sups = Object.keys(bySup).sort(function (a, b) { return bySup[b] - bySup[a] || a.localeCompare(b); });
+      var old = document.getElementById("cloud-join"); if (old) old.remove();
+      var wrap = document.createElement("div"); wrap.id = "cloud-join";
+      wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px";
+      var box = document.createElement("div");
+      box.style.cssText = "background:#fff;color:#222;border-radius:12px;max-width:460px;width:100%;max-height:90vh;overflow:auto;padding:20px;font:14px/1.45 -apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)";
+      box.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px">The online copy has things this computer doesn\'t</h3>' +
+        '<p style="margin:0 0 8px">Before they are added here, check they should be:</p><ul class="cj-list" style="margin:0 0 10px;padding-left:20px"></ul>' +
+        '<details class="cj-sups" style="margin:0 0 12px"><summary style="cursor:pointer">Items by supplier</summary><ul style="margin:6px 0 0;padding-left:20px"></ul></details>' +
+        '<p style="margin:0 0 6px"><b>Add them</b>: they are added here too.</p>' +
+        '<p style="margin:0 0 14px"><b>Keep this computer\'s data</b>: they are not added, and they are taken off the online copy, so the iPads and the web app match this computer.</p>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="cloud-join-keep">Keep this computer\'s data</button><button type="button" id="cloud-join-add" style="background:#166e30;color:#fff;border:0">Add them</button></div>';
+      var ul = box.querySelector(".cj-list");
+      lines.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+      var su = box.querySelector(".cj-sups ul");
+      if (!sups.length) box.querySelector(".cj-sups").remove();
+      sups.forEach(function (sp) { var li = document.createElement("li"); li.textContent = sp + ": " + bySup[sp]; su.appendChild(li); });
+      box.querySelectorAll("button").forEach(function (b) { b.style.padding = b.style.padding || "8px 14px"; b.style.borderRadius = "8px"; b.style.cursor = "pointer"; if (!b.style.border) b.style.border = "1px solid #ccc"; if (!b.style.background) b.style.background = "#fff"; });
+      var done = function (c) { wrap.remove(); resolve(c); };
+      box.querySelector("#cloud-join-add").onclick = function () { done("add"); };
+      box.querySelector("#cloud-join-keep").onclick = function () { done("keep"); };
+      wrap.appendChild(box); document.body.appendChild(wrap);
+      setStatus("syncing");
+      var watch = setInterval(function () { if (g !== gen) { clearInterval(watch); wrap.remove(); resolve("keep"); } }, 1000); // signed out meanwhile: the result is dropped (stale)
+      var oldDone = done; done = function (c) { clearInterval(watch); oldDone(c); };
+    });
+  }
+  // One line in the error log when this device joins the online copy or takes things in from it
+  function reportSync(join, took, skipped, kept, removedOnline, choice) {
+    try {
+      var tookN = took.item + took.supplier + took.recipe + took.order + took.removed, skipN = skipped.deleted + skipped.double;
+      if (!join && !tookN && !skipN) return;
+      var parts = [];
+      var cnt = function (c, one, many) { return c + " " + (c === 1 ? one : many); };
+      parts.push("took in " + cnt(took.item, "item", "items") + ", " + cnt(took.recipe, "recipe", "recipes") + ", " + cnt(took.order, "order", "orders") + ", " + cnt(took.supplier, "supplier", "suppliers") +
+        (took.removed ? ", " + took.removed + " deleted on another device" : ""));
+      if (skipN) parts.push("left out " + skipped.deleted + " deleted here and " + skipped.double + " already here (taken off the online copy too)");
+      if (choice === "keep") parts.push("chose Keep this computer's data: " + kept + " not added and taken off the online copy");
+      else if (choice === "add") parts.push("chose Add them");
+      var msg = (join ? "Joined the online copy: " : "Online copy: ") + parts.join("; ");
+      var who = (typeof computerName === "function" && computerName()) || computer();
+      if (window.desktopErrorLog && typeof window.desktopErrorLog.write === "function") Promise.resolve(window.desktopErrorLog.write("Online copy", msg, join ? "join" : "sync", who)).catch(function () {});
+      lastReport = msg;
+      if (skipN && typeof toast === "function") toast("A116", "Online copy: left out " + skipN + " thing" + (skipN === 1 ? "" : "s") + " that " + (skipN === 1 ? "was" : "were") + " deleted here or already here, and took " + (skipN === 1 ? "it" : "them") + " off the online copy too");
+    } catch (e) {}
+  }
+  var lastReport = "";
+
   // ---------- one sync ----------
   var running = null, queued = null, rejectRetried = false, status = { state: "idle", at: null, error: "" };
   var APPLY_ORDER = { item: 0, supplier: 1, recipe: 2, order: 3 };
@@ -298,9 +465,12 @@
     if (!m.accountId && session.uid) { m.accountId = session.uid; m.account = session.email; }
     setStatus("syncing");
     var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 };
+    var twinGone = false; // 1.2.7 — a record here was taken off as a double by another device
+    var took = { item: 0, supplier: 0, recipe: 0, order: 0, removed: 0 }, skipped = { deleted: 0, double: 0 }, kept = 0, removedOnline = 0, joinChoice = "", wasJoin = !m.lastRev || !!m.rejoin; // 1.2.7
     running = pullSince(m.lastRev, g).then(function (rows) {
       stale(g);
-      var firstMeeting = !m.lastRev;
+      // 1.2.7 — a careful join: this device's first sync, or its first after Restore everything
+      var firstMeeting = !m.lastRev || !!m.rejoin;
       // first meetings: give local records the ids of same-named online ones,
       // live ones first, then (on this device's very first sync) deleted ones
       var live = {}, gone = {};
@@ -318,6 +488,12 @@
       if (giveIds(live, gone)) changed = true;
       var local = snapshot(), base = m.base, maxRev = m.lastRev;
       var latest = {}; rows.forEach(function (r) { latest[r.kind + ":" + r.key] = r; if (r.rev > maxRev) maxRev = r.rev; });
+      var here = whatsHere(), hasData = !!(state.items.length || state.orders.length || state.recipes.length);
+      var incoming = [];
+      function take(r, l) {
+        applyRemote(r, l); applied++; changed = true;
+        if (r.deleted) took.removed++; else { took[r.kind]++; noteHere(here, r); }
+      }
 
       // 1. online changes (items before recipes, so ingredients can link)
       Object.keys(latest).filter(function (k) { return KINDS.indexOf(latest[k].kind) >= 0; })
@@ -328,7 +504,10 @@
           // nothing new online (but a deletion still applies to a record brought back here, e.g. by Undo)
           if (rfp === bfp && !(r.deleted && l)) return;
           if (r.deleted) { // a deletion wins over an edit made here
-            if (l) { applyRemote(r, l); applied++; }
+            var dupDel = !!(r.data && r.data.dup);
+            if (m.parked && m.parked[k] && !dupDel) { delete m.parked[k]; changed = true; } // the parked copy itself was deleted on purpose
+            if (l && dupDel) twinGone = true;
+            if (l) take(r, l);
             base[k] = { fp: "deleted", nk: (r.data && r.data.nk) || (b && b.nk) || (l && l.nk) || null, deleted: true };
             changed = true; return;
           }
@@ -338,29 +517,86 @@
             if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
             conflicts++; return;
           }
-          applyRemote(r, l); applied++; changed = true;
+          if (!l && !b) { // 1.2.7 — new online and never seen on this device
+            var why = skipWhy(r, firstMeeting, here, latest);
+            if (why) { // deleted here, or already here under another spelling or id: left out
+              skipped[why]++; changed = true;
+              // taken off the online copy below only when deleted here, or on a careful join: a double met in
+              // everyday sharing is just left out here, as another device may hold the twin the other way round
+              if (why === "deleted" || firstMeeting) base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data), dup: why === "double" };
+              if (why === "double") park(m, r); // kept aside: it comes back if its twin here is taken away as a double
+              return;
+            }
+            if (firstMeeting && hasData) { incoming.push(k); return; } // asked about below, never merged in blind
+          }
+          take(r, l);
           base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) };
         });
-      if (applied) relink();
-      if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
 
-      // 2. this device's changes and deletions, compared with the agreed state
-      var now = snapshot(), out = [];
-      Object.keys(now).forEach(function (k) {
-        var n = now[k], b = base[k];
-        if (b && !b.deleted && b.fp === n.fp) return;
-        out.push({ k: k, nb: { fp: n.fp, nk: n.nk },
-          row: { kind: n.kind, key: n.id, data: n.data, fp: n.fp, deleted: false, updated_by: computer() } });
+      // 1.2.7 — a careful join with things online that this device doesn't have: the person chooses
+      var decided = incoming.length ? askJoin(incoming.map(function (k) { return latest[k]; }), g) : Promise.resolve("add");
+      return decided.then(function (choice) {
+        stale(g);
+        joinChoice = incoming.length ? choice : "";
+        // the ledger may have brought some in while the box was open: look again at what's here
+        var hereNow = incoming.length ? snapshot() : {};
+        if (incoming.length) here = whatsHere();
+        incoming.forEach(function (k) {
+          var r = latest[k];
+          if (hereNow[k]) { // here now, same id: nothing to add or delete; the newer Price varies prices are kept
+            if (r.kind === "order" && hereNow[k].obj) {
+              if (typeof mergeOrderPrices === "function") mergeOrderPrices(hereNow[k].obj, r.data);
+              if (typeof mergeDoubleOrder === "function") mergeDoubleOrder(hereNow[k].obj, r.data); // lines without the Price varies mark here, or in another place
+            }
+            base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; return;
+          }
+          if (choice === "add") {
+            var tg = typeof tidyGoneV127 === "object" ? tidyGoneV127 : {};
+            if (tg[r.kind + ":" + r.key]) { kept++; base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; return; } // taken off by the 1.2.7 tidy while the box was open: stays off, and goes off online too below
+            if (skipWhy(r, false, here, latest)) { park(m, r); skipped.double++; base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data), dup: true }; changed = true; return; } // a double of one just added
+            take(r, null);
+          } else kept++;
+          base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) }; changed = true; // kept here only: the deletion goes up below
+        });
+        // 1.2.7 — a twin here was taken off as a double elsewhere: a parked copy whose twin has gone comes back,
+        // so two devices each tidying away the other's copy can't lose both
+        if (twinGone && m.parked) {
+          var nowHere = snapshot(), h2 = whatsHere();
+          // copies still live online first (left out in everyday sharing), then ones this device took off itself
+          Object.keys(m.parked).sort(function (a, b) { return (base[a] ? 1 : 0) - (base[b] ? 1 : 0); }).forEach(function (k) {
+            var p = m.parked[k];
+            if (nowHere[k]) { delete m.parked[k]; changed = true; return; }
+            if (skipWhy(p, false, h2, latest)) return;
+            // the online copy keeps a deleted id deleted, so it comes back under a new id and goes up as a new record
+            var nk2 = p.kind === "order" ? uid("order") : newId(p.kind), d2 = clone(p.data || {});
+            if (p.kind === "order") d2.id = nk2;
+            var p2 = { kind: p.kind, key: nk2, data: d2, fp: p.fp, deleted: false };
+            applyRemote(p2, null); applied++; changed = true; noteHere(h2, p2);
+            delete m.parked[k];
+          });
+        }
+        if (applied) relink();
+        if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
+
+        // 2. this device's changes and deletions, compared with the agreed state
+        var now = snapshot(), out = [];
+        Object.keys(now).forEach(function (k) {
+          var n = now[k], b = base[k];
+          if (b && !b.deleted && b.fp === n.fp) return;
+          out.push({ k: k, nb: { fp: n.fp, nk: n.nk },
+            row: { kind: n.kind, key: n.id, data: n.data, fp: n.fp, deleted: false, updated_by: computer() } });
+        });
+        Object.keys(base).forEach(function (k) {
+          var b = base[k]; if (b.deleted || now[k]) return;
+          var kind = k.slice(0, k.indexOf(":")), id = k.slice(k.indexOf(":") + 1);
+          out.push({ k: k, nb: { fp: "deleted", nk: b.nk || null, deleted: true },
+            row: { kind: kind, key: id, data: b.nk ? { nk: b.nk, seen: [{ nk: b.nk, fp: b.fp }], dup: !!b.dup } : (b.dup ? { dup: true } : null), fp: "deleted", deleted: true, updated_by: computer() } });
+          removedOnline++;
+        });
+        sent = out.length;
+        if (out.length) changed = true;
+        return push(out, base, g, info);
       });
-      Object.keys(base).forEach(function (k) {
-        var b = base[k]; if (b.deleted || now[k]) return;
-        var kind = k.slice(0, k.indexOf(":")), id = k.slice(k.indexOf(":") + 1);
-        out.push({ k: k, nb: { fp: "deleted", nk: b.nk || null, deleted: true },
-          row: { kind: kind, key: id, data: b.nk ? { nk: b.nk, seen: [{ nk: b.nk, fp: b.fp }] } : null, fp: "deleted", deleted: true, updated_by: computer() } });
-      });
-      sent = out.length;
-      if (out.length) changed = true;
-      return push(out, base, g, info);
     }).then(function () {
       var retry = info.rejected && !rejectRetried;
       rejectRetried = !!info.rejected;
@@ -370,6 +606,9 @@
         if (typeof toast === "function") toast("Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
         setTimeout(syncOnce, 0);
       }
+      if (m.rejoin) { delete m.rejoin; changed = true; } // 1.2.7 — the careful join is done
+      reportSync(wasJoin, took, skipped, kept, removedOnline, joinChoice);
+      if (!info.rejected) settled = true; // 1.2.7 — the one-off tidy waits for this
       setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, sent: sent, conflicts: conflicts });
     }, function (e) {
       if (e && e.stale) return;
@@ -504,7 +743,7 @@
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, email: session ? session.email : "" }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();
