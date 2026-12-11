@@ -1006,19 +1006,32 @@ table.conv-map select, table.conv-map input{ border:1px solid var(--border); bor
    persistent "window" — it doesn't auto-dismiss like a toast — just a
    docked one instead of a page-blocking one. */
 .weekly-backup-banner{
-  /* z-index kept BELOW .modal-overlay's (100) on purpose: whenever a real
+  /* #corner-cards' z-index (90) kept BELOW .modal-overlay's (100) on purpose: whenever a real
      app modal is open, its full-page overlay should sit on top of and
      swallow clicks over this corner banner too, so the banner can never
      end up intercepting a click meant for something inside that modal
      (e.g. a wide modal's own action button landing in this same corner)
      — confirmed this actually happens with the Fill Suppliers modal. */
-  display:none; position:fixed; bottom:20px; right:20px; z-index:90; width:100%; max-width:320px;
+  display:none; box-sizing:border-box; width:100%; max-width:320px;
   background:var(--surface); border:1px solid var(--warn); border-radius:12px; box-shadow:var(--shadow); padding:16px 18px;
 }
 .weekly-backup-banner.open{ display:block; }
 .weekly-backup-banner h2{ font-size:15px; margin:0 0 8px; color:var(--warn); }
 .weekly-backup-banner .about-intro{ font-size:12.5px; margin:0 0 12px; }
 .weekly-backup-banner .modal-actions{ margin-top:0; }
+/* 1.2.8 — the cards bottom right sit in one column, so What's new and the weekly backup reminder never cover each other */
+#corner-cards{ position:fixed; bottom:20px; right:20px; z-index:90; display:flex; flex-direction:column; align-items:flex-end; gap:10px; width:380px; max-width:calc(100vw - 40px); max-height:calc(100vh - 40px); pointer-events:none; }
+#corner-cards > *{ pointer-events:auto; flex:none; }
+.whats-new-card{ display:none; box-sizing:border-box; width:100%; padding:16px 18px; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:12px; box-shadow:var(--shadow-lg, var(--shadow)); }
+#corner-cards > .whats-new-card{ flex:0 1 auto; min-height:120px; }
+.whats-new-card.open{ display:flex; flex-direction:column; }
+.whats-new-card h2{ font-size:15px; margin:0 0 8px; }
+.whats-new-body{ overflow:auto; min-height:0; font-size:13px; line-height:1.45; }
+.whats-new-body h3{ font-size:12.5px; margin:10px 0 4px; color:var(--ink-muted); }
+.whats-new-body ul{ margin:0; padding-left:18px; }
+.whats-new-body li{ margin:0 0 6px; }
+.whats-new-foot{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; font-size:12px; color:var(--ink-muted); }
+.whats-new-foot .btn{ flex:none; }
 </style>
 <style id="ant-look">
 /* ============================================================
@@ -1144,14 +1157,46 @@ tr.category-row td{ background:var(--accent-soft); color:var(--accent-strong); f
 .costing-card-head h3{ flex:1; margin:0; }
 .costing-legend{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-muted); }
 .costing-legend-line{ width:18px; border-top:2px dashed #434343; }
-.costing-chart{ position:relative; height:220px; display:flex; align-items:flex-end; gap:8px; border-bottom:1px solid var(--border); padding:0 4px; }
-.costing-budget-line{ position:absolute; left:0; right:0; border-top:2px dashed #434343; pointer-events:none; }
-.costing-bar-col{ flex:1 1 0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
-.costing-bar{ width:100%; max-width:44px; background:var(--accent); border-radius:4px 4px 0 0; min-height:1px; }
+/* 1.2.8 — the spend graph: View and Show, the amount above every bar on a slant, four small graphs on All */
+.costing-graph-ctl{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-bottom:4px; }
+.costing-graph-lbl{ font-size:13px; color:var(--ink-muted); }
+.costing-graph-ctl .costing-graph-lbl:not(:first-child){ margin-left:8px; }
+.costing-views{ display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.costing-views button{ border:0; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; padding:6px 12px; cursor:pointer; }
+.costing-views button + button{ border-left:1px solid var(--border); }
+.costing-views button:hover{ background:var(--accent-soft); }
+.costing-views button.on{ background:var(--accent); color:var(--surface); font-weight:600; }
+.costing-views button:focus-visible, .costing-show-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.costing-show{ position:relative; min-width:0; }
+.costing-show-btn{ display:flex; align-items:center; gap:10px; max-width:300px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; padding:6px 10px; cursor:pointer; }
+.costing-show-btn > span:first-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.costing-show-menu{ position:absolute; left:0; top:calc(100% + 6px); z-index:20; width:300px; max-width:80vw; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.15); padding:8px 0 4px; }
+.costing-show-menu input{ display:block; width:calc(100% - 20px); margin:0 10px 6px; box-sizing:border-box; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; }
+.costing-show-list{ max-height:300px; overflow-y:auto; overflow-x:hidden; }
+.costing-show-group{ padding:8px 12px 2px; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--ink-muted); }
+.costing-show-opt{ padding:6px 12px; font-size:13px; cursor:pointer; overflow-wrap:anywhere; }
+.costing-show-opt small{ color:var(--ink-muted); margin-left:6px; }
+.costing-show-opt:hover, .costing-show-opt.at{ background:var(--surface-3); }
+.costing-show-opt[aria-selected="true"]{ background:var(--accent-soft); font-weight:600; }
+.costing-graph-grid{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; margin-top:10px; }
+.costing-graph-small{ border:1px solid var(--border); border-radius:8px; padding:12px 14px; min-width:0; }
+.costing-graph-small h4{ font-size:14px; margin:0; }
+@media (max-width:900px){ .costing-graph-grid{ grid-template-columns:minmax(0, 1fr); } }
+.costing-plot{ container-type:inline-size; }
+.costing-chart{ position:relative; height:200px; display:flex; align-items:flex-end; gap:8px; border-bottom:1px solid var(--border); padding:0 4px; margin-top:52px; }
+.costing-graph-small .costing-chart{ height:130px; gap:5px; margin-top:44px; }
+.costing-budget-line{ position:absolute; left:0; right:0; border-top:2px dashed var(--ink-muted); pointer-events:none; }
+.costing-bar-col{ flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.costing-bar{ position:relative; width:100%; max-width:60px; background:var(--accent); background:linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 72%, var(--surface))); border-radius:5px 5px 0 0; min-height:1px; }
 .costing-bar.over{ background:var(--bad); }
-.costing-bar-value{ font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+.costing-bar-value{ position:absolute; bottom:100%; left:50%; margin-bottom:3px; transform-origin:left bottom; transform:rotate(-45deg); z-index:1; background:var(--surface); color:var(--ink); padding:0 3px; border-radius:3px; font-size:12px; line-height:1.25; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.costing-graph-small .costing-bar-value{ font-size:11px; }
+.costing-bar-value .short, .costing-graph-small .costing-bar-value .full{ display:none; }
+.costing-graph-small .costing-bar-value .short{ display:inline; }
+@container (max-width:620px){ .costing-bar-value .full{ display:none; } .costing-bar-value .short{ display:inline; } }
 .costing-axis{ display:flex; gap:8px; padding:6px 4px 0; }
-.costing-axis span{ flex:1 1 0; text-align:center; font-size:11px; color:var(--ink-muted); white-space:nowrap; overflow:hidden; }
+.costing-graph-small .costing-axis{ gap:5px; }
+.costing-axis span{ flex:1 1 0; min-width:0; text-align:center; font-size:11px; line-height:1.25; color:var(--ink-muted); }
 .costing-two{ display:flex; flex-wrap:wrap; gap:16px; }
 .costing-two > .costing-card{ flex:1 1 420px; }
 .costing-sup{ display:grid; grid-template-columns:minmax(0, 170px) minmax(0, 1fr) 90px; gap:12px; align-items:center; margin:10px 0; }
@@ -2464,6 +2509,16 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
      see the needs-backup CSS class above. A docked corner card (see
      .weekly-backup-banner CSS), not a page-blocking overlay — it appears
      unprompted, so it shouldn't stop anything else being clicked. -->
+<div id="corner-cards">
+<!-- 1.2.8, per Simon: after an update, a card says what it changed until Dismiss is clicked (see maybeShowWhatsNew) -->
+<section class="whats-new-card" id="whats-new-card" aria-labelledby="whats-new-title">
+  <h2 id="whats-new-title"></h2>
+  <div class="whats-new-body" id="whats-new-body" tabindex="0"></div>
+  <div class="whats-new-foot">
+    <span>To read more, click the version number at the top.</span>
+    <button class="btn primary" id="whats-new-dismiss" type="button">Dismiss</button>
+  </div>
+</section>
 <div class="weekly-backup-banner" id="modal-weekly-backup">
   <h2>Weekly Backup Time</h2>
   <div class="about-intro">It's Friday — time for this week's backup. The "Back up now" button (top right) will keep flashing until one's done.</div>
@@ -2471,6 +2526,7 @@ table.ingredients .ing-name-input{ width:100%; min-width:200px; font-weight:500;
     <button class="btn" id="weekly-backup-not-now" type="button">Not now</button>
     <button class="btn primary" id="weekly-backup-now" type="button">Back up now</button>
   </div>
+</div>
 </div>
 
 <!-- Training Guide links manager — v4.7.0. Replaces the old single
@@ -4669,8 +4725,13 @@ async function buildStandaloneRecipeXlsxBuffer(sheetName, fields){
    and add one new entry to CHANGELOG (most recent first) every
    time that field changes — that's the only place this needs
    updating; both About surfaces pick it up automatically.
+   1.2.8, per Simon: every entry also needs "whatsNew", a few short
+   plain lines for the kitchen. The card shown after an update is
+   made from them (see maybeShowWhatsNew). Put it AFTER "note":
+   the release maker looks for the note straight after the version,
+   and the "Update available" box shows that note.
    ============================================================ */
-var APP_VERSION = "1.2.7";
+var APP_VERSION = "1.2.8";
 // Shown after the version (e.g. " TRIAL" on trial builds); empty on the real app.
 var APP_VERSION_TAG = "";
 // Build number, per the user: six characters, digit-letter-digit-digit-
@@ -4680,6 +4741,14 @@ var APP_VERSION_TAG = "";
 // starts again at A1 (5.7.9 -> 5G09A1, 5.8.0 -> 5H00A1).
 var APP_BUILD = ""; // from V6.0.1, per the user: no build numbers, each new build is the next patch version
 var CHANGELOG = [ // 1.0.0 — per Simon: the history starts again here, newest first
+  { version: "1.2.8", note: "After an update, a What\u2019s new box says what changed, until you click Dismiss. Costing: the spend graph has View buttons (Days, Weeks, Months, Quarters, or All four at once) and a Show list to see all suppliers, one supplier or one item. Every bar has its amount above it, and the app remembers what you picked. The \u201cChecking the ledger\u201d and \u201cLedger checked\u201d messages now sit above the top bar, so Saved online and the Sync buttons stay in view, and \u201cChecking the ledger\u201d is blue. The last messages without a code have one now: online copy, updates, Restore everything, the ledger check and the app\u2019s own warning boxes. With the 1.2.8 installer, the app also takes up less space (English only).",
+    whatsNew: [
+      "Costing has a new graph. Click Days, Weeks, Months, Quarters or All to change what it shows.",
+      "Use Show next to it to see one supplier or one item. Every bar has its amount above it.",
+      "The \u201cChecking the ledger\u201d message is now above the top bar, so it doesn\u2019t cover Saved online or the Sync buttons.",
+      "More problem messages have a code, so it\u2019s easier to say what went wrong.",
+      "After each update, this box tells you what changed."
+    ] },
   { version: "1.2.7", note: "Online copy: things deleted on this computer are never brought back, and an item or saved order that is already here (the same item under another spelling of its supplier, like CHEQUERS_KITCHEN and CHEQUERS.KITCHEN, or an order with the same supplier, day, items and total) is not added twice. When a computer first joins the online copy, or after Restore everything, a box shows what the online copy has that this computer doesn\u2019t: Add them, or Keep this computer\u2019s data. The error log notes each join. After updating, the app tidies up once (a backup is saved first): doubled saved orders and doubled items go, and on a computer that got back things it had deleted, those go too. It may ask one or two Keep or Remove questions, then shows Tidy complete with what was removed. Costing: weeks with nothing spent are left out of the graph. Money columns are centred on every tab." },
   { version: "1.2.6", note: "Settings is now in the menu down the left, under Costing (and in the app menu, \u2318, or Ctrl+,). Costing: the Price varies list starts closed; click its heading or the \u201cto price\u201d tile to open it. Order Sheet: Jump to supplier on \u201cItems missing a price\u201d shows only that supplier\u2019s items with no price; each one drops off once it has a price, then the full list comes back. Costings spreadsheet: Date from and Date to for each period on Summary, only weeks with spend on Spend over time, the dates in the Orders heading, and money columns centred on every tab. The app also has a security policy now, so the window can\u2019t run code from anywhere else." },
   { version: "1.2.5", note: "Costing: choose which 4 totals show, from the last day, week, 2 weeks, month, quarter, 6 months, 9 months or year; beyond a quarter the graph shows each month. A Price varies tile and list: fill in what a Price varies item came to (kg \u00d7 \u00a3 per kg, or the total from the invoice). It is saved on the order, counts in Costing and shows in Past orders. Export to spreadsheet makes a costings workbook (Summary, Spend over time, By supplier, By item, Orders, Price varies), and the app saves one in Documents \u203a costings the first time it opens each day (Settings \u203a Where files are shows the folder; the web app and iPads download it). Every JSON backup holds a costings summary too. Order Sheet: a Price varies switch next to Ticked only. Fixed: signing in to the online copy from the desktop app failed with \u201cDatabase error granting user\u201d, because the app\u2019s name (with \u00a9) went out with every sign-in; install the 1.2.5 app on each computer for this fix." },
@@ -6398,7 +6467,7 @@ var TOAST_MIN_MS = 10000, TOAST_MAX_SHOWN = 4;
 // codes) and written to the error log.
 var MESSAGE_CODE_RE = /^[ABC]\d{3}$/, MESSAGE_CODE_KEY = "chequers-message-codes-v1";
 // 6.3.1 — what each code's message says (the same list as the Complete Guide's message codes page; … where a name or number goes)
-var MESSAGE_CODE_TEXT = {"A117": "Tidy complete: what was removed after the online copy (items by supplier, doubled saved orders, recipes).", "A116": "Online copy: left out \u2026 things that were deleted here or already here, and took them off the online copy too.", "A115": "Every \u2026 item has a price now.", "A114": "Saved \"\u2026\" to Documents \u203a costings.", "B275": "Four totals show at a time. Untick one first.", "C499": "Couldn\u2019t make or save the costings spreadsheet (\u2026). The app tries again next time it opens; Export to spreadsheet on Costing still works.", "B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
+var MESSAGE_CODE_TEXT = {"A118": "Online copy: took in \u2026 changes from other devices.", "B276": "Online copy sign-in: that email and password didn't match.", "B277": "Online copy sign-in: couldn't reach the online copy. Check the internet connection.", "B278": "The online copy kept \u2026 deletions over changes made here.", "B279": "Online copy: \u2026 changes were not kept because those records were deleted on another device.", "B280": "Couldn't sync with the online copy, will retry: \u2026", "B281": "Couldn't check for updates right now.", "B282": "The update couldn't be downloaded. The app is unchanged.", "B283": "Version \u2026 is out, but it needs the new installer.", "B284": "\u2026 isn't a Kitchen Ledger backup, so nothing was changed.", "B285": "Ledger check: something changed while the fix was being prepared or since you confirmed it, so nothing was changed. Try again.", "B286": "Ledger check: already sorted, or it changed since the last check.", "B287": "The window isn't responding. It may still be saving to the ledger.", "B288": "Please quit the old Chequers Kitchen Ledger first (the first time the new app opens).", "C500": "Online copy sign-in: the online copy had a problem on its side.", "C501": "This device's ledger is linked to another online account (\u2026). Sign in with that account.", "C502": "This computer's app (\u2026) is too old to sign in to the online copy. Install the newer app.", "C503": "Online copy: couldn't save on this device: \u2026", "C504": "An update was found but it didn't pass the safety check, so it wasn't installed.", "C505": "The update couldn't be saved on this computer, so it wasn't installed.", "C506": "Restore everything: couldn't restore (\u2026). Nothing was changed.", "C507": "Restore everything: couldn't read the file. Nothing was changed.", "C508": "Couldn't check the ledger: \u2026", "C509": "Ledger check: couldn't save a backup first (\u2026), so nothing was changed.", "C510": "Ledger check: couldn't save the ledger (\u2026).", "C511": "Ledger check: the fix didn't go through (the reason is in the message).", "C512": "The window has stopped several times.", "C513": "Your data is still in the old folder: it couldn't be copied (\u2026). Nothing was lost.", "A117": "Tidy complete: what was removed after the online copy (items by supplier, doubled saved orders, recipes).", "A116": "Online copy: left out \u2026 things that were deleted here or already here, and took them off the online copy too.", "A115": "Every \u2026 item has a price now.", "A114": "Saved \"\u2026\" to Documents \u203a costings.", "B275": "Four totals show at a time. Untick one first.", "C499": "Couldn\u2019t make or save the costings spreadsheet (\u2026). The app tries again next time it opens; Export to spreadsheet on Costing still works.", "B290": "The Master Order File and this app had different supplier details, so the app\u2019s were kept: \u2026. Change them on the Suppliers tab if the file was right.", "A113": "Importing \u2026 as: \u2026.", "B274": "\u2026 holds recipe or order tabs, which the app reads from .xlsx files only. Open it in Excel, save it as .xlsx, then import that.", "B273": "\u2026 isn\u2019t a file the app can import. It takes backups (.json) and spreadsheets (.xlsx, .xlsm, .xls, .csv).", "C498": "Couldn\u2019t read \u2026.", "A110": "Made and linked \u2026 in \u2026.", "A111": "Linked \u2026.", "A112": "\u2026 was already in that folder, so the app linked it.", "B270": "\u2026 can\u2019t be found at \u2026. Check this computer is connected to the network drive, then press Check again; if the file was moved, press Find it.", "B271": "That isn\u2019t \u2026: it\u2019s called \u2026. Pick the file called \u2026, or press Find it again.", "C496": "The app couldn\u2019t make \u2026 in \u2026 (\u2026). The steps below show how to make it yourself.", "C497": "Couldn\u2019t link \u2026 (\u2026). Try Find it again.", "B272": "This computer already has items, recipes, suppliers or orders, so the app won\u2019t start a new ledger here. \u2026", "A001": "Undone.", "A002": "Redone.", "A003": "\u201c\u2026\u201d is on the Order Sheet under \u2026 at \u2026. Its price there now follows the batch cost.", "A004": "An item moved to another sub-heading. The ledger row follows on the next save.", "A005": "Order copied \u2014 paste it into your email.", "A006": "Deleted that saved order.", "A007": "Reordered the items from an old order (any that couldn't be matched are named).", "A008": "Checking \u2026 for order history.", "A009": "Orders imported.", "A010": "Deleted \"\u2026\".", "A011": "Added \"\u2026\".", "A012": "Deleted \"\u2026\".", "A013": "Import cancelled \u2014 nothing was changed.", "A014": "Suppliers added and updated.", "A015": "Suppliers added and merged.", "A016": "Items restored from a backup.", "A017": "Link added.", "A018": "Exported \"\u2026\" to Documents/recipes.", "A019": "Exported \"\u2026\".", "A020": "Exported \"\u2026\".", "A021": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A022": "Exported chequers-kitchen-ledger.xlsx.", "A023": "Exported \"\u2026\" to your Backups folder (Documents/Backups/Excel).", "A024": "Saved \"\u2026\" in your Backups folder (Documents/Backups/JSON).", "A025": "Today's automatic backup is done \u2014 the last 30 days' worth has also been zipped into \u2026.", "A026": "Today's automatic backup is done.", "A027": "Linked in the browser \u2014 this link lasts while this tab stays open; reopening the file later just needs one more click on \"Link Excel file\u2026 \".", "A028": "Updated from \u2026 (it changed on disk).", "A029": "Linked to a macro-enabled workbook \u2014 your macros, buttons and comments stay untouched; only the Order Sheet / recipe tabs are kept in sync.", "A030": "Linked to \"\u2026\" \u2014 changes will sync both ways from now on.", "A031": "Checking \u2026 for new or changed recipes.", "A032": "Checking the ledger for changes from other computers.", "A033": "Ledger checked: nothing new from other computers.", "A034": "Caught up with changes another computer saved to the ledger.", "A035": "Caught up with this ledger (or read it for the first time). A backup was made first.", "A036": "Syncing with the linked file.", "A037": "Synced with the ledger.", "A038": "Unlinked \u2014 this file will no longer sync automatically.", "A039": "Syncing with the linked file.", "A040": "Synced with the ledger.", "A041": "Linked master Orders file \"\u2026\" \u2014 anything already in its Suppliers tab is pulled in now, and it stays in sync both ways: edit it there or in the app, and \"Sync now\" (or the next order) catches up the other side.", "A042": "Syncing with the master Orders file.", "A043": "Synced with \u2026 the master Orders file.", "A044": "Syncing with the master Orders file.", "A045": "Synced with \u2026 the master Orders file.", "A046": "Unlinked \u2014 the master Orders file will no longer update automatically.", "A047": "Backed up to the Menu Backup file (\u2026 automatic backups so far).", "A048": "No new recipes in \u2026 \u2014 this copy is already up to date.", "A049": "Checking \u2026 for new recipes.", "A050": "Checking \u2026 for new recipes.", "A051": "Linked Menu Backup file \"\u2026\" \u2014 every recipe backs up here automatically now. Use \"Update\" any time to pull in recipes this copy doesn't have yet.", "A052": "Backing up to the Menu Backup file.", "A053": "Backed up to \u2026 the Menu Backup file.", "A054": "Backing up to the Menu Backup file.", "A055": "Backed up to \u2026 the Menu Backup file.", "A056": "Unlinked \u2014 recipes will no longer back up automatically.", "A057": "Syncing \"\u2026\" to the master Orders file.", "A058": "Synced \"\u2026\" to \u2026 the master Orders file.", "A059": "Merged \"\u2026\" into \"\u2026\": \u2026 updated, \u2026 moved.", "A060": "Deleted supplier \"\u2026\".", "A061": "Setting up \u2026 in the ledger\u2026 (the app stays usable).", "A062": "Exported \"\u2026\".", "A063": "Saved \"\u2026\" to Documents/orders.", "A064": "Items will be added to the ledger on this save (or are already waiting to be added).", "A065": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A066": "Cleared the ticks, QTYs and Price varies for a supplier. The order is still saved in the history.", "A067": "Emailed the order.", "A068": "Biomatrix Lock turned on, or its password changed.", "A069": "Biomatrix Lock turned off \u2014 all tabs are always open again.", "A070": "Unlocked for a set time.", "A071": "Biomatrix Lock \u2014 locked again.", "A072": "Top supplier set or cleared.", "A073": "Top 5 cleared \u2014 every supplier is A\u2013Z.", "A074": "Daily backups will now be saved to \"\u2026\".", "A075": "Daily backups will use the default Backups folder again.", "A076": "Email settings saved.", "A077": "Sending test email.", "A078": "Test email sent.", "A079": "Backed up, unlinked, and reset \u2014 every linked file is untouched. Link them again to resume syncing.", "A080": "Saving a full backup before resetting.", "A081": "Ledger drop-downs set up for \u2026, \u2026 (a backup was saved first).", "A082": "Tidied up suppliers.", "A083": "Tidied up the Order Sheet.", "A084": "Tidied up Order Sheet suppliers.", "A085": "Merged one supplier into another.", "A086": "Removed a \"Batch Recipe\" entry that was never a real recipe \u2014 it was the spreadsheet's own blank template tab, getting reimported by mistake (now fixed).", "A087": "Fixed the spelling of CHEQUERS KITCHEN (was KIITCHEN) in \u2026 place.", "A088": "Added a link to the Help Files under Training Guide Links.", "A089": "A price was changed both on this computer and in the ledger. The newest change was kept. Click \u201cN differences\u201d at the top to check.", "A090": "Tidied the CHEQUERS KITCHEN items: \u2026 doubled items removed, \u2026 moved from an old spelling, \u2026 extra supplier record merged. Recipes now point at the item kept. A copy of the app data from before is in Documents \u203a Backups \u203a JSON.", "A091": "\u2026 suppliers removed from the app. Their empty headings in the ledger are cleared next, with a backup copy saved first.", "A092": "\u2026 empty supplier headings cleared from the ledger (a backup was saved first).", "A093": "Every supplier has at least one item, so there\u2019s nothing to remove.", "A094": "Slower computer: on. Saving to the ledger at most every 2 minutes while you work. / Slower computer: off. Saving 30 seconds after your last change.", "A095": "Moving to the ledger under its new name, made by another computer\u2026", "A096": "Making the ledger under its new name (without macros)\u2026", "A097": "The ledger is now the copy under its new name (with no macros). The old one is kept as it was.", "A098": "This ledger has moved to its new name. Switching to it.", "A099": "The Master Order File or Menu Backup file is now the copy under its new name. The old one is kept as it was.", "A100": "Made and linked the ledger, Master Order File and Menu Backup for a new client. Every other computer picks the same folder.", "A101": "Linked the ledger, Master Order File and Menu Backup another computer set up.", "B200": "You're ordering ZERO quantity of \"\u2026\" \u2014 are you sure?", "B201": "There is more than one \u201c\u2026\u201d under \u2026 on the Order Sheet. Delete the spare one first, then press Complete again.", "B202": "\u201c\u2026\u201d is already kept up to date by the batch recipe \u201c\u2026\u201d.", "B203": "\u201c\u2026\u201d uses its own Order Sheet item (directly or through another batch). Remove that ingredient first.", "B204": "That item isn't on the Order Sheet any more, so nothing was moved.", "B205": "That sub-heading isn't one of this supplier's any more, so nothing was moved.", "B206": "Same as the last order already saved for \u2026 \u2014 not logged again. Tick/untick something (or use Clear ticks first) to record a genuinely new order.", "B207": "No order-history tabs found in \u2026 \u2014 this app writes one per supplier, titled \u201cOrder history \u2014 <supplier>\u201d. Pick your Orders.xlsx (the master Orders file, not the Order Sheet workbook) instead if that's not what you chose.", "B208": "Nothing new to import \u2014 every ticked order was already saved here.", "B209": "That product code is already used by another item.", "B210": "\u201c\u2026\u201d is now flagged as price-varies \u2014 its price on screen stays as typed, but any order sent to the supplier will say \u201cPrice to be determined\u201d for it instead, and it won't be counted in that order's total.", "B211": "Give the item a name first.", "B212": "Changed on this computer and on another one since they last agreed, so this computer's version was kept:.", "B213": "Still reading \u2026 \u2014 give it a moment, then try Import again.", "B214": "A full backup is a .json file \u2014 that's a.\u2026 file. Pick Import again and choose the right kind.", "B215": "That's a backup (.json) file \u2014 pick Import again and choose Full backup.", "B216": "Choose an Excel .xlsx file or a CSV. Save older .xls files as .xlsx first.", "B217": "No worksheets found in that file.", "B218": "Another import started since this file was opened \u2014 pick Import again.", "B219": "No supplier names found in that file.", "B220": "Pick a supplier from the list first.", "B221": "Pick a supplier from the list first.", "B222": "Nothing ticked \u2014 nothing restored.", "B223": "Only web links can be opened here \u2014 use Manage Training Guide Links\u2026 to fix it.", "B224": "Add a link first \u2014 paste a web address or pick a local PDF.", "B225": "Only web links (http/https) can be added here \u2014 a browser tab can't keep a local file path.", "B226": "Items in the app have no matching row in the ledger and won't sync. Click \u201cN not in ledger\u201d at the top for the list.", "B227": "Updated from \u2026 \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B228": "Linked to \"\u2026\" \u2014 \u2026 supplier name(s) on the Order Sheet don't match an existing supplier:.", "B229": "Link a file at the top of the page first.", "B230": "Couldn't read the ledger yet (is your network drive connected, or is it open elsewhere?). Nothing is saved to it until it can be read. Trying again in 30 seconds.", "B231": "This ledger has no room for the save stamp (DATA tab, rows 3 to 7 under Home, must be empty), so other computers can't tell it has changed. Saving still works.", "B232": "Link a file at the top of the page first.", "B233": "Linked master Orders file \"\u2026\" \u2014 its Suppliers tab has supplier(s) this app doesn't have yet. Review them now before anything syncs, so nothing in the file gets overwritten.", "B234": "Checked the file for recipes: what was added, and any recipe that differs from the file (flagged on its card).", "B235": "Link a Menu Backup file first.", "B236": "Nothing in \u2026 yet \u2014 back up at least one recipe first.", "B237": "Link a master Orders file first (Suppliers tab toolbar).", "B238": "Tick at least one supplier.", "B239": "Items with zero quantity are highlighted on the Order Sheet.", "B240": "Assign a supplier to every checked item first.", "B241": "Assign a supplier to every checked item first.", "B242": "Assign a supplier to every checked item first.", "B243": "This supplier isn't set to order by email.", "B244": "Emailing suppliers is available in the desktop app, once email is set up in Settings.", "B245": "Your email app is taking a while, or the order may not have been attached. Check the email before sending.", "B246": "Switch to \"Send directly\" above to test the SMTP account.", "B247": "Enter an email address first.", "B248": "The ledger is open in Excel, so the drop-downs for \u2026, \u2026 will be set up once it's closed.", "B249": "Menu Item Recipe may have duplicates from a past sync glitch (now fixed) \u2014 worth checking:.", "B250": "Cleared \u2026 recipe ingredient quantity(ies) corrupted by a past sync glitch (now fixed) \u2014 please re-enter:.", "B251": "Removed \u2026 old leftover Order Sheet item(s) from a past import bug (now fixed) \u2014 the correct, up-to-date item was already filed properly: \u2026 (\u2026).", "B252": "Moved \u2026 item(s) off \"Unassigned\" \u2014 they were already filed correctly under their real supplier from a past import bug (now fixed).", "B253": "Removed \u2026 old leftover \"SUFFOLK_FARM.\" item(s) from the TRAYMOORE mix-up fixed back in 4.4.6 \u2014 the correct TRAYMOORE item was already filed properly.", "B254": "The ledger is open in Excel, so the empty supplier headings will be cleared once it\u2019s closed.", "B255": "The window stopped and was restarted. Your changes are kept and will be saved to the ledger.", "B257": "The ledger isn\u2019t in that folder. Pick the folder the first computer set up.", "B258": "Linked the ledger another computer set up; the Master Order File or Menu Backup wasn\u2019t in that folder, so it isn\u2019t linked yet.", "B256": "A file with the new name is already next to the Master Order File or Menu Backup file and isn't a copy of it, so this computer keeps using the old one.", "C400": "This computer can't save to the ledger right now (it is read-only, or not caught up with another computer yet).", "C401": "The ledger was saved by a newer version of the app on another computer. Update this computer before making changes.", "C402": "Can't complete \u201c\u2026\u201d yet: \u2026; \u2026.", "C403": "Can't complete \u201c\u2026\u201d yet: \u2026, \u2026 (a batch it uses) isn't up to date. Fix that batch first.", "C404": "Couldn't copy automatically \u2014 select the text in the box and copy it manually.", "C405": "Couldn't reorder \u2014 none of this order's items match anything currently on the Order Sheet for \u2026 (renamed, deleted, or moved supplier since).", "C406": "Couldn't read \u2026 \u2014 check it's an Orders file (or another file this app wrote order-history tabs into) and try again.", "C407": "Couldn't read that file.", "C408": "Can't move it there.", "C409": "Couldn't read that file.", "C410": "That JSON file doesn't look like a ledger backup.", "C411": "Couldn't parse that JSON file.", "C412": "Couldn't read that workbook.", "C413": "Couldn't read that file.", "C414": "Couldn't read that file.", "C415": "Couldn't import those rows.", "C416": "Couldn't read that file.", "C417": "Couldn't read that file.", "C418": "Restoring from backup isn't available in this build.", "C419": "That file can't be found anymore \u2014 use Manage Training Guide Links\u2026 to fix it.", "C420": "Couldn't open that link.", "C421": "Couldn't open that link.", "C422": "Couldn't open the file picker.", "C423": "Couldn't export this recipe \u2014 the reason is in the message.", "C424": "Export library failed to load \u2014 check your connection and try again.", "C425": "Couldn't export this recipe \u2014 the reason is in the message.", "C426": "Couldn't save to Documents/recipes (\u2026 unknown error\u2026) \u2014 saved as a normal download instead.", "C427": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C428": "Excel library failed to load \u2014 check your connection and try again.", "C429": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C430": "This app build can't save to your Backups folder yet \u2014 downloaded \"\u2026\" instead.", "C431": "Couldn't read the linked file to match its layout \u2014 exported a fresh copy instead.", "C432": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C433": "Couldn't save to your Backups folder \u2014 downloaded a copy instead.", "C434": "Today's automatic backup didn't run\u2026: \u2026 \u2014 \"Back up now\" still works as usual.", "C435": "Couldn't find your backup drive (the folder you picked in Settings) \u2014 today's automatic backup was saved to the standard Backups folder instead.", "C436": "Today's automatic backup didn't run \u2014 \"Back up now\" still works as usual.", "C437": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C438": "Couldn't save to the linked file \u2014 close it in Excel so the app can save to it.", "C439": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C440": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C441": "Couldn't add rows to Order_Sheet in the ledger. Those items weren't added this time; prices still sync. The app tries again on the next save.", "C442": "Couldn't sync to the linked file \u2014 app error.", "C443": "No room in a supplier's block: some items weren't added. Close the ledger in Excel; if it keeps happening, use Send files to support.", "C444": "The ledger keeps changing on another computer, so this computer's changes weren't saved yet. They'll be saved on the next try.", "C445": "Couldn't sync to the linked file \u2014 app error.", "C446": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C447": "Couldn't read the linked file \u2014 is it still there?", "C448": "Couldn't link that file: \u2026 unknown error.", "C449": "Couldn't read \u2026 \u2014 is it still there, or open elsewhere?", "C450": "The ledger was saved by a newer version of the app on another computer. Update this computer; until then nothing is saved to the ledger.", "C451": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C452": "Couldn't update the Master Order File. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C453": "Couldn't sync the master Orders file \u2014 its Suppliers tab has \u2026 supplier(s) this app doesn't have yet (\u2026, \u2026). Review them below \u2014 nothing was changed in the file so they're not lost.", "C454": "The Master Order File keeps changing on another computer, so it wasn't updated this time. Try Sync again in a moment.", "C455": "Couldn't update the master Orders file \u2014 it's in use or not allowed (\u2026). If it isn't open in Excel, check your network drive is connected and try Sync again.\u2026 \u2014 \u2026 unknown reason.", "C456": "Couldn't update the master Orders file \u2014 app error.", "C457": "Couldn't link that file: \u2026 unknown error.", "C458": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C459": "Couldn't update the Menu Backup file. Close it in Excel (or check it isn't damaged) and try again. Nothing was changed.", "C460": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C461": "Couldn't update the Menu Backup file \u2014 close it in Excel so the app can save to it.", "C462": "Couldn't read \u2026 \u2014 it may be open elsewhere. Nothing changed.", "C463": "Couldn't read \u2026 \u2014 it may be open elsewhere or in an unexpected format.", "C464": "Couldn't read that file.", "C465": "Couldn't read \u2026 \u2014 check it's your linked ledger spreadsheet, a Menu Backup file, or another file this app wrote recipe tabs into, and try again.", "C466": "Couldn't read that file.", "C467": "Couldn't link that file: \u2026 unknown error.", "C468": "The ledger is open in Excel. Close it there, then click Set up in Excel again.", "C469": "Couldn't check whether the ledger is open in Excel; nothing was changed.", "C470": "Couldn't create the stock count sheet.", "C471": "Couldn't save to Documents/orders (\u2026 unknown error\u2026) \u2014 downloading instead.", "C472": "Couldn't save to Documents/orders \u2014 downloading instead.", "C473": "Couldn't generate the document \u2014 the reason is in the message.", "C474": "Zip library failed to load.", "C475": "Couldn't generate documents \u2014 the reason is in the message.", "C476": "Couldn't open your email app \u2014 the reason is in the message.", "C477": "Couldn't send the email \u2014 the reason is in the message.", "C478": "Couldn't email the order \u2014 the reason is in the message.", "C479": "Couldn't set that folder.", "C480": "Couldn't save settings \u2014 the reason is in the message.", "C481": "Test email failed \u2014 the reason is in the message.", "C482": "Backup couldn't be saved \u2014 resetting anyway.", "C483": "The ledger stayed open in Excel, so the drop-downs for \u2026, \u2026 weren't set up. The shield shows what's needed.", "C484": "Couldn't set up the drop-downs for \u2026, \u2026 automatically. The shield shows what's needed.", "C485": "The ledger stayed open in Excel, so the empty supplier headings weren\u2019t cleared. The shield lists them, with Clear all.", "C487": "Couldn\u2019t make the ledger under its new name. You can carry on as before; the app will ask again next time.", "C488": "This ledger has moved, but the file it moved to isn\u2019t this ledger. Nothing is saved to the ledger until that\u2019s sorted out: link the right file in Settings, or use Send files to support.", "C490": "One of the new client\u2019s files is already in that folder, so nothing was made. If another computer set them up, use those.", "C492": "Couldn\u2019t make the ledger under its new name yet. Nothing is saved to the old ledger; the app tries again every minute.", "C491": "Couldn\u2019t set up the new client\u2019s files. Nothing is linked yet; try again, or link each file in Settings.", "C489": "Couldn\u2019t copy the Master Order File or Menu Backup file to its new name. The app carries on with the old file and tries again next time it opens.", "C486": "Couldn\u2019t clear the empty supplier headings from the ledger automatically (\u2026). The shield lists them, with Clear all."};
 function codedMessage(code, text){
   if(!text) return text;
   try{ countMessageCode(code, text); }catch(e){}
@@ -7847,21 +7916,6 @@ function costingSummary(now){
     return { key: p.key, label: p.label, days: p.days, spend: spend, budget: weekly ? weekly * p.days / 7 : 0 };
   });
   var per = COSTING_PERIODS.filter(function(p){ return p.key === costingPeriod; })[0] || COSTING_PERIODS[1];
-  var weeks = [], monthly = per.days > 91; // 1.2.5 — weekly bars up to a quarter, monthly bars for 6 months, 9 months and a year
-  if(!monthly){
-    for(var i = 12; i >= 0; i--){
-      var end = new Date(now - i * 7 * 864e5);
-      weeks.push({ end: end, label: end.getDate() + " " + end.toLocaleString("en-GB", { month: "short" }), spend: ordersWithin(7, now, i * 7).reduce(function(s, o){ return s + orderSpend(o); }, 0) });
-    }
-  } else {
-    var nMonths = Math.round(per.days / 30.4), d0 = new Date(now);
-    for(var m = nMonths - 1; m >= 0; m--){
-      var from = new Date(d0.getFullYear(), d0.getMonth() - m, 1), to = new Date(d0.getFullYear(), d0.getMonth() - m + 1, 1);
-      var sp = (state.orders || []).filter(function(o){ var t = Date.parse(o.date); return isFinite(t) && t >= from.getTime() && t < to.getTime() && t <= now; })
-        .reduce(function(s, o){ return s + orderSpend(o); }, 0);
-      weeks.push({ end: from, label: from.toLocaleString("en-GB", { month: "short" }) + (from.getMonth() === 0 || m === nMonths - 1 ? " " + String(from.getFullYear()).slice(2) : ""), spend: sp, month: true });
-    }
-  }
   var bySup = {}, byItem = {};
   ordersWithin(per.days, now).forEach(function(o){
     var sup = supplierDisplayName(o.supplier || "Unassigned"); // 1.2.5 — CHEQUERS_KITCHEN and CHEQUERS KITCHEN are one supplier
@@ -7877,7 +7931,7 @@ function costingSummary(now){
   if(sups.length > 8){ var rest = sups.slice(7).reduce(function(s, x){ return s + x.spend; }, 0); sups = sups.slice(0, 7).concat([{ name: "Other suppliers", spend: rest, other: true }]); }
   var items = Object.keys(byItem).map(function(k){ return byItem[k]; }).sort(function(a, b){ return b.spend - a.spend; }).slice(0, 8);
   var total = periods.filter(function(p){ return p.key === per.key; })[0].spend;
-  return { periods: periods, weeks: weeks, monthly: monthly, period: per, suppliers: sups, items: items, total: total, weekly: weekly, pv: priceVariesLines(now) };
+  return { periods: periods, period: per, suppliers: sups, items: items, total: total, weekly: weekly, pv: priceVariesLines(now) };
 }
 // 1.2.5 — every "Price varies" line in the saved orders of the last year: the ones still to price first, then newest first
 function priceVariesLines(now){
@@ -7921,6 +7975,147 @@ function setPriceVariesPrice(orderId, idx, kg, perKg, total){
   persist();
   return true;
 }
+/* 1.2.8 — THE SPEND GRAPH, per Simon: View (Days, Weeks, Months, Quarters, or All four) and Show (all suppliers,
+   one supplier or one item). It doesn't depend on the total picked above it. Both choices are kept in
+   state.meta.costingGraph, so the app remembers them. The budget is for everything, so its line and the red
+   bars only show for All suppliers. */
+var COSTING_VIEWS = [
+  { key: "days", label: "Days", title: "each day, last 2 weeks", one: "day", budget: "Daily", perWeek: 1 / 7, hint: "Each bar is one day (today so far on the right)." },
+  { key: "weeks", label: "Weeks", title: "each week, last quarter", one: "week", budget: "Weekly", perWeek: 1, hint: "Each bar is the 7 days up to the date under it." },
+  { key: "months", label: "Months", title: "each month, last 12 months", one: "month", budget: "Monthly", perWeek: 52 / 12, hint: "Each bar is one calendar month." },
+  { key: "quarters", label: "Quarters", title: "each quarter, this year", one: "quarter", budget: "Quarterly", perWeek: 13, hint: "Each bar is 3 calendar months." }
+];
+function costingItemKey(supplier, name){ return supKey(supplier || "Unassigned") + "\u0000" + String(name || "").trim().toLowerCase(); }
+// everything Show can pick: suppliers and items on the Order Sheet or in a saved order, A to Z
+function costingShowChoices(){
+  var sups = {}, items = {};
+  var addSup = function(n){ var k = supKey(n || "Unassigned"); if(!sups[k]) sups[k] = { kind: "supplier", key: k, name: supplierDisplayName(n) }; return sups[k].name; };
+  var addItem = function(sup, n){ n = String(n || "").trim(); if(!n) return; var k = costingItemKey(sup, n); if(!items[k]) items[k] = { kind: "item", key: k, name: n, supplier: addSup(sup) }; };
+  (state.suppliers || []).forEach(function(x){ if(x && x.name) addSup(x.name); });
+  (state.items || []).forEach(function(i){ addSup(i.supplier); addItem(i.supplier, i.name); });
+  (state.orders || []).forEach(function(o){ addSup(o.supplier); (o.items || []).forEach(function(l){ if(l) addItem(o.supplier, l.name); }); });
+  var list = function(m){ return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return a.name.localeCompare(b.name, "en-GB", { sensitivity: "base", numeric: true }) || (a.supplier || "").localeCompare(b.supplier || ""); }); };
+  return { suppliers: list(sups), items: list(items) };
+}
+function costingGraphChoice(){
+  var g = (state.meta && state.meta.costingGraph) || {}, show = g.show || {};
+  var view = g.view === "all" || COSTING_VIEWS.some(function(v){ return v.key === g.view; }) ? g.view : "weeks";
+  if((show.kind === "supplier" || show.kind === "item") && show.key){
+    var c = costingShowChoices(), hit = (show.kind === "supplier" ? c.suppliers : c.items).filter(function(x){ return x.key === show.key; })[0];
+    if(hit) return { view: view, show: hit };
+  }
+  return { view: view, show: { kind: "all", key: "", name: "All suppliers" } }; // also when the one picked isn't there any more
+}
+function costingShowSpend(o, show){
+  if(show.kind === "all") return orderSpend(o);
+  if(show.kind === "supplier") return supKey(o.supplier || "Unassigned") === show.key ? orderSpend(o) : 0;
+  return (o.items || []).reduce(function(t, l){ return l && costingItemKey(o.supplier, l.name) === show.key ? t + costingLineSpend(l) : t; }, 0);
+}
+// every bar of one view, oldest first: { label, name, from, to (both in ms: from <= t < to), spend }
+function costingGraphBars(view, show, now){
+  now = now || Date.now();
+  var n = new Date(now), y = n.getFullYear(), m = n.getMonth(), bars = [], i, a, b;
+  var mon = function(d, style){ var t = d.toLocaleString("en-GB", { month: "long" }); return style ? t : t.slice(0, 3); }; // Sep, not Sept
+  if(view === "days") for(i = 13; i >= 0; i--){
+    a = new Date(y, m, n.getDate() - i); b = new Date(y, m, n.getDate() - i + 1);
+    bars.push({ from: +a, to: +b, label: a.getDate() + " " + mon(a), name: a.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) });
+  } else if(view === "weeks") for(i = 12; i >= 0; i--){ // 7 days up to now, as before (and as in the costings spreadsheet)
+    b = new Date(now - i * 7 * 864e5);
+    bars.push({ from: +b - 7 * 864e5 + 1, to: +b + 1, label: b.getDate() + " " + mon(b), name: "Week to " + b.getDate() + " " + mon(b) });
+  } else if(view === "months") for(i = 11; i >= 0; i--){
+    a = new Date(y, m - i, 1); b = new Date(y, m - i + 1, 1);
+    bars.push({ from: +a, to: +b, label: mon(a) + (i === 0 ? " so far" : i === 11 || a.getMonth() === 0 ? " " + String(a.getFullYear()).slice(2) : ""), name: mon(a, "long") + " " + a.getFullYear() + (i === 0 ? " so far" : "") });
+  } else for(i = 0; i <= Math.floor(m / 3); i++){
+    a = new Date(y, i * 3, 1); b = new Date(y, i * 3 + 3, 1);
+    var q = mon(a) + " to " + mon(new Date(y, i * 3 + 2, 1)) + (i === Math.floor(m / 3) ? " so far" : "");
+    bars.push({ from: +a, to: +b, label: q, name: q });
+  }
+  bars.forEach(function(x){ x.spend = 0; });
+  (state.orders || []).forEach(function(o){
+    var t = Date.parse(o.date); if(!isFinite(t) || t > now || t < bars[0].from) return;
+    var v = costingShowSpend(o, show); if(!v) return;
+    for(var k = bars.length - 1; k >= 0; k--) if(t >= bars[k].from && t < bars[k].to){ bars[k].spend += v; break; }
+  });
+  return bars;
+}
+function costingGbp(n){ return n > 0 && n < 10 ? money(n) : "£" + Math.round(n).toLocaleString("en-GB"); }
+function costingGbpShort(n){ return Math.round(n) < 1000 ? costingGbp(n) : n < 99950 ? "£" + (n / 1000).toFixed(1) + "k" : "£" + Math.round(n / 1000).toLocaleString("en-GB") + "k"; }
+function costingChartHtml(v, show, now){
+  var budget = show.kind === "all" ? costingBudget() * v.perWeek : 0;
+  var bars = costingGraphBars(v.key, show, now).filter(function(x){ return x.spend > 0; }); // 1.2.7 — nothing spent, no bar
+  if(!bars.length) return '<p class="costing-empty costing-no-spend">Nothing spent in this time yet.</p>';
+  var vals = bars.map(function(x){ return x.spend; }), hi = Math.max.apply(null, vals), max = Math.max(budget * 1.1, hi * 1.05);
+  return '<div class="costing-plot"><div class="costing-chart" role="img" aria-label="' + esc("Bar chart of the spend " + v.title + ": " + bars.map(function(x){ return x.name + " " + costingGbp(x.spend); }).join(", ")) + '">' +
+    (budget ? '<div class="costing-budget-line" style="bottom:' + (budget / max * 100).toFixed(2) + '%" title="' + esc(v.budget + " budget " + costingGbp(budget)) + '"></div>' : '') +
+    bars.map(function(x){
+      return '<div class="costing-bar-col" title="' + esc(x.name + ": " + money(x.spend)) + '"><div class="costing-bar' + (budget && x.spend > budget ? " over" : "") + '" style="height:' + (x.spend / max * 100).toFixed(2) + '%">' +
+        '<span class="costing-bar-value"><span class="full">' + costingGbp(x.spend) + '</span><span class="short">' + costingGbpShort(x.spend) + '</span></span></div></div>';
+    }).join("") + '</div><div class="costing-axis">' + bars.map(function(x){ return '<span>' + esc(x.label) + '</span>'; }).join("") + '</div></div>';
+}
+function renderCostingGraph(){
+  var box = document.getElementById("costing-graph"); if(!box) return;
+  var g = costingGraphChoice(), now = Date.now(), all = g.view === "all", weekly = g.show.kind === "all" ? costingBudget() : 0;
+  var v = COSTING_VIEWS.filter(function(x){ return x.key === g.view; })[0];
+  var cap = function(t){ return t.charAt(0).toUpperCase() + t.slice(1); };
+  var who = g.show.kind === "all" ? "" : ": " + g.show.name + (g.show.kind === "item" ? " (" + g.show.supplier + ")" : "");
+  var legend = !weekly ? "" : all ? "Budget" : v.budget + " budget " + costingGbp(weekly * v.perWeek);
+  box.innerHTML = '<div class="costing-card-head"><h3>' + esc((all ? "Spend over time" : "Spend " + v.title) + who) + '</h3>' +
+    (legend ? '<span class="costing-legend"><span class="costing-legend-line"></span>' + esc(legend) + '</span>' : '') + '</div>' +
+    '<div class="costing-graph-ctl"><span class="costing-graph-lbl" id="costing-view-lbl">View</span><div class="costing-views" role="group" aria-labelledby="costing-view-lbl">' +
+    COSTING_VIEWS.concat([{ key: "all", label: "All" }]).map(function(x){ return '<button type="button" data-costing-view="' + x.key + '"' + (x.key === g.view ? ' class="on"' : '') + ' aria-pressed="' + (x.key === g.view) + '">' + x.label + '</button>'; }).join("") +
+    '</div><span class="costing-graph-lbl" id="costing-show-lbl">Show</span><div class="costing-show"><button type="button" class="costing-show-btn" id="costing-show-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="costing-show-lbl costing-show-now"><span id="costing-show-now">' + esc(g.show.name) + '</span><span aria-hidden="true">▾</span></button></div></div>' +
+    (all ? '<div class="costing-graph-grid">' + COSTING_VIEWS.map(function(x){ return '<div class="costing-graph-small"><h4>' + esc(cap(x.title)) + '</h4>' + costingChartHtml(x, g.show, now) + '</div>'; }).join("") + '</div>' : costingChartHtml(v, g.show, now)) +
+    '<p class="costing-hint">' + (all ? "" : esc(v.hint) + " ") + 'Bars with nothing spent are left out. Point at a bar to see its exact total.' + (g.show.kind !== "all" && costingBudget() ? ' The budget is for everything, so it only shows for All suppliers.' : '') + '</p>';
+  var pick = function(change, focus){
+    state.meta.costingGraph = Object.assign({ view: g.view, show: { kind: g.show.kind, key: g.show.key } }, change);
+    persist(); renderCostingGraph();
+    var f = box.querySelector(focus); if(f) f.focus();
+  };
+  box.querySelectorAll("[data-costing-view]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-costing-view"); pick({ view: k }, '[data-costing-view="' + k + '"]'); }); });
+  var btn = document.getElementById("costing-show-btn");
+  btn.addEventListener("click", function(){
+    if(btn.getAttribute("aria-expanded") === "true") closeCostingShow(); else openCostingShow(btn, g.show, function(c){ pick({ show: { kind: c.kind, key: c.key } }, "#costing-show-btn"); });
+  });
+}
+function closeCostingShow(){
+  var m = document.getElementById("costing-show-menu"), b = document.getElementById("costing-show-btn");
+  if(m) m.remove(); if(b) b.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", function(e){ if(document.getElementById("costing-show-menu") && !(e.target.closest && e.target.closest(".costing-show"))) closeCostingShow(); }, true);
+// the Show list: a search box, All suppliers, then the suppliers and the items
+function openCostingShow(btn, current, onPick){
+  closeCostingShow();
+  var c = costingShowChoices(), every = [{ kind: "all", key: "", name: "All suppliers" }].concat(c.suppliers, c.items), hits = [], at = -1;
+  var menu = document.createElement("div"); menu.className = "costing-show-menu"; menu.id = "costing-show-menu";
+  menu.innerHTML = '<input type="text" id="costing-show-search" placeholder="Type to search…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="costing-show-list" aria-label="Search suppliers and items"><div class="costing-show-list" id="costing-show-list" role="listbox" aria-label="Show"></div>';
+  btn.parentNode.appendChild(menu); btn.setAttribute("aria-expanded", "true");
+  var input = menu.querySelector("input"), list = menu.querySelector(".costing-show-list");
+  function mark(i){
+    var was = list.querySelector(".costing-show-opt.at"); if(was) was.classList.remove("at");
+    at = i; var el = list.querySelector('[data-i="' + i + '"]');
+    if(el){ el.classList.add("at"); input.setAttribute("aria-activedescendant", el.id); if(el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
+  }
+  function draw(){
+    var words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean), last = "";
+    hits = every.filter(function(x){ var t = (x.name + " " + (x.supplier || "")).toLowerCase(); return words.every(function(w){ return t.indexOf(w) >= 0; }); });
+    list.innerHTML = hits.map(function(x, i){
+      var head = x.kind !== last && x.kind !== "all" ? '<div class="costing-show-group" role="presentation">' + (x.kind === "supplier" ? "Suppliers" : "Items") + '</div>' : ''; last = x.kind;
+      return head + '<div class="costing-show-opt" role="option" id="costing-show-opt-' + i + '" data-i="' + i + '" aria-selected="' + (x.kind === current.kind && x.key === current.key) + '">' + esc(x.name) + (x.supplier ? '<small>' + esc(x.supplier) + '</small>' : '') + '</div>';
+    }).join("") || '<p class="costing-empty" style="padding:0 12px">Nothing matches.</p>';
+    mark(words.length && hits.length ? 0 : -1);
+  }
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", function(e){
+    if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if(hits.length) mark(e.key === "ArrowDown" ? Math.min(at + 1, hits.length - 1) : Math.max(at - 1, 0)); }
+    else if(e.key === "Enter"){ e.preventDefault(); if(hits[at]) onPick(hits[at]); }
+    else if(e.key === "Escape"){ e.stopPropagation(); closeCostingShow(); btn.focus(); }
+    else if(e.key === "Tab") closeCostingShow();
+  });
+  list.addEventListener("click", function(e){ var el = e.target.closest(".costing-show-opt"); if(el) onPick(hits[Number(el.getAttribute("data-i"))]); });
+  draw();
+  var on = list.querySelector('[aria-selected="true"]'); if(on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" });
+  input.focus();
+}
 var costingPvOpen = false; // 1.2.6 — the Price varies list starts closed each time the app opens
 function renderCosting(){
   var root = document.getElementById("costing-root"); if(!root) return;
@@ -7954,25 +8149,7 @@ function renderCosting(){
     COSTING_PERIODS.map(function(p){ var on = tiles.some(function(t){ return t.key === p.key; });
       return '<label class="costing-switch"><input type="checkbox" data-costing-tile="' + p.key + '"' + (on ? " checked" : "") + '> ' + esc(p.label) + '</label>'; }).join("") +
     '</div><p class="costing-hint">Tick 4. They are saved with the app’s data.</p></details>';
-  // the graph: weekly up to a quarter, monthly beyond
-  var barBudget = s.weekly ? (s.monthly ? s.weekly * 52 / 12 : s.weekly) : 0;
-  var bars = s.weeks.filter(function(w){ return w.spend > 0; }); // 1.2.7 — only weeks (or months) with something spent, like the spreadsheet
-  var vals = bars.length ? bars.map(function(w){ return w.spend; }) : [0];
-  var max = Math.max(1, barBudget * 1.15, Math.max.apply(null, vals) * 1.1);
-  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-  var graphTitle = s.monthly ? "Spend each month, " + s.period.label.toLowerCase() : "Spend each week, last quarter";
-  h += '<section class="costing-card"><div class="costing-card-head"><h3>' + esc(graphTitle) + '</h3>' +
-    (barBudget ? '<span class="costing-legend"><span class="costing-legend-line"></span>' + (s.monthly ? "Monthly" : "Weekly") + ' budget ' + gbp(barBudget) + '</span>' : '') + '</div>' +
-    '<div class="costing-chart" role="img" aria-label="Bar chart of the spend in the ' + bars.length + (s.monthly ? ' months' : ' weeks') + ' with orders, from ' + esc(gbp(lo)) + ' to ' + esc(gbp(hi)) + '.">';
-  if(barBudget) h += '<div class="costing-budget-line" style="bottom:' + Math.min(100, barBudget / max * 100).toFixed(2) + '%"></div>';
-  if(!bars.length) h += '<p class="costing-empty" id="costing-no-spend">Nothing spent in this time yet.</p>';
-  bars.forEach(function(w, i){
-    h += '<div class="costing-bar-col" title="' + esc((s.monthly ? w.end.toLocaleString("en-GB", { month: "long", year: "numeric" }) : "Week to " + w.label) + ': ' + money(w.spend)) + '">' +
-      (i === bars.length - 1 ? '<span class="costing-bar-value">' + gbp(w.spend) + '</span>' : '') +
-      '<div class="costing-bar' + (barBudget && w.spend > barBudget ? " over" : "") + '" style="height:' + (w.spend / max * 100).toFixed(2) + '%"></div></div>';
-  });
-  h += '</div><div class="costing-axis">' + bars.map(function(w){ return '<span>' + esc(w.label) + '</span>'; }).join("") + '</div>' +
-    '<p class="costing-hint">' + (s.monthly ? 'Each bar is one calendar month (this month so far on the right).' : 'Each bar is the 7 days up to the date under it.') + ' ' + (s.monthly ? 'Months' : 'Weeks') + ' with nothing spent are left out. Point at a bar to see its total.</p></section>';
+  h += '<section class="costing-card" id="costing-graph"></section>'; // 1.2.8 — drawn by renderCostingGraph
   // where the money went
   var topSup = s.suppliers.length ? s.suppliers[0].spend : 1;
   h += '<div class="costing-two"><section class="costing-card"><h3>Where the money went: suppliers</h3><p class="costing-sub">' + esc(s.period.label) + ' · ' + money(s.total) + '</p>';
@@ -8018,6 +8195,7 @@ function renderCosting(){
   }
   h += '</section>';
   root.innerHTML = h;
+  renderCostingGraph();
   root.querySelectorAll("[data-costing-period]").forEach(function(btn){ btn.addEventListener("click", function(){ costingPeriod = btn.getAttribute("data-costing-period"); costingPeriodChosen = true; renderCosting(); }); });
   var pvTile = document.getElementById("costing-pv-tile");
   if(pvTile) pvTile.addEventListener("click", function(){ var c = document.getElementById("costing-pv"); if(!c) return; costingPvOpen = true; c.open = true; if(c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); });
@@ -14492,6 +14670,32 @@ document.getElementById("btn-about-history").addEventListener("click", function(
   historyBtn.textContent = wasHidden ? "Hide history" : "History";
 });
 
+/* 1.2.8, per Simon: after an update, a card bottom right says what it changed. It stays, and comes back on the next
+   open, until Dismiss is clicked. Then it's quiet until the next version. A computer that skipped versions sees them all.
+   The key has no "chequers-" in front on purpose: it is about this computer, so Restore everything leaves it alone. */
+var WHATS_NEW_KEY = "kitchen-ledger-whats-new-v1"; // the newest version dismissed here
+function whatsNewEntries(seen){
+  return CHANGELOG.filter(function(e){ return e.whatsNew && versionCmp(e.version, APP_VERSION) <= 0 && (seen ? versionCmp(e.version, seen) > 0 : e.version === APP_VERSION); });
+}
+function maybeShowWhatsNew(hadData){
+  var seen = lsGet(WHATS_NEW_KEY);
+  if(!seen && !hadData){ lsSet(WHATS_NEW_KEY, APP_VERSION); return; } // a new computer: nothing here was updated
+  var list = whatsNewEntries(seen); if(!list.length) return;
+  var body = document.getElementById("whats-new-body"); body.innerHTML = "";
+  document.getElementById("whats-new-title").textContent = "Updated to " + APP_VERSION + ": what\u2019s new";
+  list.forEach(function(e){
+    if(list.length > 1){ var h = document.createElement("h3"); h.textContent = e.version; body.appendChild(h); }
+    var ul = document.createElement("ul");
+    e.whatsNew.forEach(function(t){ var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    body.appendChild(ul);
+  });
+  document.getElementById("whats-new-card").classList.add("open");
+}
+document.getElementById("whats-new-dismiss").addEventListener("click", function(){
+  lsSet(WHATS_NEW_KEY, APP_VERSION);
+  document.getElementById("whats-new-card").classList.remove("open");
+});
+
 /* Training guide — v4.7.0. Any number of named links (a local PDF, or an
    online URL such as a shared OneDrive/Google Drive PDF), each opened in
    the OS's default PDF viewer or the user's own browser:
@@ -17911,13 +18115,15 @@ function setLedgerBanner(text, kind, hideAfterMs){
   var el = document.getElementById("ledger-sync-banner");
   if(!el){
     el = document.createElement("div"); el.id = "ledger-sync-banner";
-    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:950;max-width:min(760px,94vw);padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none";
-    document.body.appendChild(el);
+    // 1.2.8 — per Simon: a strip above the top bar (it was on top of "Saved online" and the Sync buttons); the top bar moves down while it shows
+    el.setAttribute("role", "status");
+    el.style.cssText = "padding:7px 16px;font-size:13px;line-height:1.4;text-align:center;overflow-wrap:anywhere;display:none";
+    var head = document.getElementById("app-frozen-header"); head.insertBefore(el, head.firstChild);
   }
   clearTimeout(setLedgerBanner.t);
   if(!text){ el.style.display = "none"; return; }
   if(kind === "bad" || kind === "warn" || /^[ABC]\d{3} \u00b7 /.test(text)) logShownMessage("ledger banner", text); // V6.1.2 — error log (V6.2.2: and every coded one)
-  var c = kind === "bad" ? ["#fbe3e1","#8a1f17"] : kind === "warn" ? ["#f6ecd4","#7a5410"] : ["#e3f3e8","#1f5c38"];
+  var c = kind === "bad" ? ["#fbe3e1","#8a1f17"] : kind === "warn" ? ["#f6ecd4","#7a5410"] : kind === "info" ? ["#e1ecfb","#1d4f91"] : ["#e3f3e8","#1f5c38"]; // 1.2.8 — info is blue
   el.style.background = c[0]; el.style.color = c[1]; el.textContent = text; el.style.display = "block";
   if(hideAfterMs) setLedgerBanner.t = setTimeout(function(){ el.style.display = "none"; }, hideAfterMs);
 }
@@ -18140,7 +18346,7 @@ function startLedgerCatchUp(){
   if(!isDesktopSyncAvailable() || !syncState.linkedPath){ ledgerGate.ready = true; ledgerGate.readOnly = false; return Promise.resolve(); }
   if(ledgerGate.checking) return Promise.resolve();
   ledgerGate.checking = true; ledgerGate.ready = false; ledgerGate.readOnly = false;
-  setLedgerBanner("A032", "Checking the ledger for changes from other computers…", "warn");
+  setLedgerBanner("A032", "Checking the ledger for changes from other computers…", "info");
   return loadLedgerSeenFromSettings().then(function(){ return window.desktopSync.readFile(); }).then(function(bytes){
     var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     var wb = XLSX.read(u8, { type: "array", cellStyles: true });
@@ -21632,7 +21838,7 @@ function showSettingsPane(name){
       var hint = document.getElementById("restore-all-hint");
       var rd = new FileReader();
       rd.onload = function(){ restoreEverything(String(rd.result || ""), f.name, hint); };
-      rd.onerror = function(){ hint.textContent = "Couldn't read " + f.name + ". Nothing was changed."; };
+      rd.onerror = function(){ hint.textContent = codedMessage("C507", "Couldn't read " + f.name + ". Nothing was changed."); logShownMessage("restore", hint.textContent); };
       rd.readAsText(f);
     });
   }
@@ -21657,9 +21863,10 @@ function freezeAppStorage(){
 function thawAppStorage(){ if(restoreStorage) restoreStorage.thaw(); }
 function restoreEverything(text, fileName, hint){
   var say = function(m){ if(hint) hint.textContent = m; };
+  var sayCoded = function(code, m){ m = codedMessage(code, m); logShownMessage("restore", m); say(m); }; // 1.2.8
   if(restoreStorage){ say("A restore is already working. Wait for the window to open again."); return Promise.resolve(false); } // Codex review2 #2
   var b = null; try{ b = JSON.parse(text); }catch(e){}
-  if(!b || typeof b !== "object" || !Array.isArray(b.items)){ say(fileName + " isn't a Kitchen Ledger backup, so nothing was changed."); return Promise.resolve(false); }
+  if(!b || typeof b !== "object" || !Array.isArray(b.items)){ sayCoded("B284", fileName + " isn't a Kitchen Ledger backup, so nothing was changed."); return Promise.resolve(false); }
   var full = b.fullBackup && b.fullBackup.kind === FULL_BACKUP_KIND ? b.fullBackup : null;
   var made = full && full.made ? new Date(full.made) : null;
   var when = made && !isNaN(made) ? made.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "an unknown date";
@@ -21709,7 +21916,7 @@ function restoreEverything(text, fileName, hint){
     return true;
   }).catch(function(e){
     thawAppStorage(); window.__testSetupReload = false; // as it was: the app saves normally again
-    say("Couldn't restore: " + (e && e.message || e) + ". Nothing was changed.");
+    sayCoded("C506", "Couldn't restore: " + (e && e.message || e) + ". Nothing was changed.");
     return false;
   });
 }
@@ -23244,7 +23451,9 @@ function runHealthCheck(manual){
     }
     health.checkedAt = new Date(); health.status = "done";
   }).catch(function(e){
-    health.status = "error"; health.error = (e && e.message) || "Couldn't read the ledger"; health.checkedAt = new Date();
+    var why = (e && e.message) || "Couldn't read the ledger"; // 1.2.8 — a code; counted and logged once until a check works again
+    if(health.status !== "error" || health.error !== why) logShownMessage("ledger check", codedMessage("C508", "Couldn't check the ledger: " + why));
+    health.status = "error"; health.error = why; health.checkedAt = new Date();
   }).then(function(){
     health.running = false; renderHealthUI();
     if(health.pending){ health.pending = false; scheduleHealthCheck("pending"); }
@@ -23294,6 +23503,16 @@ function healthWaitForSyncIdle(){
       setTimeout(poll, 250);
     })();
   });
+}
+// 1.2.8 — a fix that didn't go through has a code: its own, or B286 already sorted, B285 changed meanwhile, C511 anything else
+function healthCodedError(code, msg){ var e = new Error(msg); e.msgCode = code; return e; }
+function healthFixProblem(e, prefix, background){
+  var m = (e && e.message) || "Something went wrong; nothing was changed", soft = !!(e && e.soft);
+  var code = (e && e.msgCode) || (!soft ? "C511" : /^Already sorted/.test(m) ? "B286" : "B285"), text = code + " \u00b7 " + prefix + m;
+  // the automatic fixes (the ones with an onDone) try again every minute while Excel has the ledger open: the same problem is counted and logged once
+  if(!background || text !== healthFixProblem.lastAuto){ codedMessage(code, prefix + m); logShownMessage("ledger check", text); }
+  if(background) healthFixProblem.lastAuto = text;
+  return { bad: !soft, text: text };
 }
 function healthFixSig(f){ return JSON.stringify({ ops: f.ops || null, fp: f.fp || null, app: f.app || null, local: f.local || null }); }
 function healthCombineOps(fixes){
@@ -23436,7 +23655,7 @@ function healthRunAppFix(target){
     if(skipped.length) txt += " " + skipped.length + " w" + (skipped.length === 1 ? "as" : "ere") + "n't changed because " + (skipped.length === 1 ? "it" : "they") + " changed since the check.";
     healthFix.message = { text: txt };
   }).catch(function(e){
-    healthFix.message = { bad: !e.soft, text: (e && e.message) || "Something went wrong; nothing was changed" };
+    healthFix.message = healthFixProblem(e, "");
   }).then(function(){
     release(); healthFix.busy = false; health.lastSig = null; scheduleHealthCheck("manual", 0); renderHealthPanel();
   });
@@ -23589,7 +23808,7 @@ function healthRunFix(target){
       if(!fixes.length){ var e = new Error("Already sorted, or it changed since the last check. The list has been refreshed"); e.soft = true; throw e; }
       file.before = fresh.issues; file.ops = healthCombineOps(fixes);
       return window.desktopHealth.backup(file.buf.slice(0), target.label || "fix", linkedPath).then(function(b){
-        if(!b || !b.ok) throw new Error("Couldn't save a backup first (" + ((b && b.error) || "unknown") + "), so nothing was changed");
+        if(!b || !b.ok) throw healthCodedError("C509", "Couldn't save a backup first (" + ((b && b.error) || "unknown") + "), so nothing was changed");
         file.backup = b.name; return file;
       });
     });
@@ -23611,16 +23830,16 @@ function healthRunFix(target){
       if(added.length) throw new Error("The fix would have caused a new problem (" + added[0].title + "), so nothing was changed");
       if(healthHash(JSON.stringify(healthAppSnapshot())) !== appSigAtLock || syncState.linkedPath !== linkedPath){ var ch2 = new Error("The app's data changed while the fix was being prepared, so nothing was changed. Please try again"); ch2.soft = true; throw ch2; }
       return window.desktopHealth.writeIfUnchanged(file.out, file.sha, linkedPath).then(function(w){
-        if(!w || !w.ok){ var e = new Error((w && w.changed) ? "The ledger changed while the fix was being prepared, so nothing was changed. Please try again" : "Couldn't save the ledger (" + ((w && w.error) || "unknown") + ")"); e.soft = !!(w && w.changed); throw e; }
+        if(!w || !w.ok){ var e = healthCodedError((w && w.changed) ? "B285" : "C510", (w && w.changed) ? "The ledger changed while the fix was being prepared, so nothing was changed. Please try again" : "Couldn't save the ledger (" + ((w && w.error) || "unknown") + ")"); e.soft = !!(w && w.changed); throw e; }
         healthFix.message = { text: "Done: " + file.done.join("; ") + ". Backup saved as “" + file.backup + "” in Documents › Backups › Ledger fixes." };
-        fixedOk = true;
+        fixedOk = true; healthFixProblem.lastAuto = "";
         var forgot = deletedOpen().filter(function(e){ return e.kind === "items" && goneForGood[ledgerLooseKey(e.supplier, e.name)]; });
         if(forgot.length){ forgot.forEach(deletedForget); persist(); }
       });
     });
   }).catch(function(e){
     fixErr = e;
-    healthFix.message = { bad: !e.soft, text: (target.auto ? "Automatic drop-down set-up: " : "") + ((e && e.message) || "Something went wrong; nothing was changed") };
+    healthFix.message = healthFixProblem(e, target.auto ? "Automatic drop-down set-up: " : "", !!target.onDone);
   }).then(function(){
     release(); healthFix.busy = false;
     health.lastSig = null; scheduleHealthCheck("manual", 0);
@@ -23875,7 +24094,7 @@ function renderHealthPanel(){
   var limited = st === "off" || st === "error" || (st === "checking" && !health.checkedAt);
   if(limited){
     vis = vis.filter(function(i){ return i.local; });
-    var ledgerTxt = st === "off" ? "Link your Excel ledger (top bar) to check it." : st === "error" ? "Couldn't check the ledger: " + health.error + ". " + when : "Checking the ledger…";
+    var ledgerTxt = st === "off" ? "Link your Excel ledger (top bar) to check it." : st === "error" ? "C508 \u00b7 Couldn't check the ledger: " + health.error + ". " + when : "Checking the ledger…";
     head.textContent = (vis.length ? vis.length + " thing" + (vis.length===1?"":"s") + " to look at · " : "") + ledgerTxt; // 1.2.1 — deleted things show here too
     if(!vis.length && !ign){ body.innerHTML = ""; return; }
   } else { var nRows = healthRows(vis).length; head.textContent = (vis.length ? nRows + " thing" + (nRows===1?"":"s") + " to look at" : (health.notChecked.length ? "Partly checked" : "Everything matches")) + (waiting ? " · " + waiting + " waiting for the next save" : "") + (when ? " · " + when : "") + (st === "checking" ? " · checking again…" : ""); }
@@ -24032,7 +24251,7 @@ function initHealthUI(){
 }
 
 /* boot */
-loadState();
+var hadDataOnOpen = loadState(); // 1.2.8 — a new computer gets no What's new card
 if(upperCaseSupplierAndCategoryNames()) persist();
 if(migrateSuppliersFromItems()) persist();
 (function(){
@@ -24170,6 +24389,7 @@ startStep(initMenuBackupSync);
 startStep(function(){ Promise.resolve(maybeOfferNewClientSetup()).then(function(shown){ if(!shown) setTimeout(function(){ runFileCheck(); }, 5000); }); }); // 1.0.4; 1.0.5 — then the file check
 startStep(startMenuBackupHeartbeat);
 startStep(startSecurityTimer);
+startStep(function(){ maybeShowWhatsNew(hadDataOnOpen); });
 startStep(applyBackupFlashState);
 startStep(maybeShowWeeklyBackupModal);
 startStep(maybeRunDailyAutoBackup);
@@ -24642,7 +24862,7 @@ window.addEventListener("focus", applyBackupFlashState);
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus("offline"); return Promise.resolve(); }
     var m = cloudMeta(), g = gen;
     var other = accountProblem(m);
-    if (other) { setStatus("error", "This device's ledger is linked to " + other + ". Sign out and sign in with that account."); return Promise.resolve(); }
+    if (other) { problem("C501", "This device's ledger is linked to " + other + ". Sign out and sign in with that account."); return Promise.resolve(); }
     if (!m.accountId && session.uid) { m.accountId = session.uid; m.account = session.email; }
     setStatus("syncing");
     var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 };
@@ -24781,10 +25001,10 @@ window.addEventListener("focus", applyBackupFlashState);
     }).then(function () {
       var retry = info.rejected && !rejectRetried;
       rejectRetried = !!info.rejected;
-      if (info.rejected && !retry) { setStatus("error", "The online copy kept " + info.rejected + " deletion" + (info.rejected === 1 ? "" : "s") + " over changes made here"); return; }
+      if (info.rejected && !retry) { problem("B278", "The online copy kept " + info.rejected + " deletion" + (info.rejected === 1 ? "" : "s") + " over changes made here"); return; }
       if (retry) {
         // edits to records deleted elsewhere: say so, and fetch the deletions now (once)
-        if (typeof toast === "function") toast("Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
+        if (typeof toast === "function") toast("B279", "Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
         setTimeout(syncOnce, 0);
       }
       if (m.rejoin) { delete m.rejoin; changed = true; } // 1.2.7 — the careful join is done
@@ -24793,7 +25013,8 @@ window.addEventListener("focus", applyBackupFlashState);
       setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, sent: sent, conflicts: conflicts });
     }, function (e) {
       if (e && e.stale) return;
-      setStatus(session ? "error" : "signed-out", e && e.message ? e.message : String(e));
+      if (session) problem("B280", "Couldn't sync with the online copy, will retry: " + (e && e.message ? e.message : String(e)));
+      else setStatus("signed-out");
     }).then(function () {
       try {
         if (changed) { // saved even after a sign-out, so the ledger and its agreed state stay together
@@ -24801,7 +25022,7 @@ window.addEventListener("focus", applyBackupFlashState);
           if (applied) { try { renderAll(); } catch (e) {} }
         }
       } catch (e) {
-        setStatus("error", "Couldn't save on this device: " + (e && e.message ? e.message : String(e)));
+        problem("C503", "Couldn't save on this device: " + (e && e.message ? e.message : String(e)));
       } finally {
         running = null;
       }
@@ -24824,10 +25045,18 @@ window.addEventListener("focus", applyBackupFlashState);
 
   // ---------- status chip and sign-in ----------
   var chip = null;
+  var lastProblem = "";
+  // 1.2.8 — a problem has a code. The sync tries again every 30 seconds, so the same problem is counted and logged once until it clears
+  function problem(code, text) {
+    if (code + text !== lastProblem) { lastProblem = code + text; text = codedMessage(code, text); logShownMessage("online copy", text); }
+    else text = code + " \u00b7 " + text;
+    setStatus("error", text);
+  }
   function setStatus(s, err, info) {
     status.state = s; status.error = err || "";
-    if (s === "synced") status.at = new Date();
-    if (info && info.applied && typeof toast === "function") toast("Online copy: took in " + info.applied + " change" + (info.applied === 1 ? "" : "s") + " from other devices");
+    if (s === "synced") { status.at = new Date(); lastProblem = ""; }
+    if (s === "signed-out") lastProblem = "";
+    if (info && info.applied && typeof toast === "function") toast("A118", "Online copy: took in " + info.applied + " change" + (info.applied === 1 ? "" : "s") + " from other devices");
     draw();
   }
   function draw() {
@@ -24892,10 +25121,12 @@ window.addEventListener("focus", applyBackupFlashState);
         }).catch(function (x) {
           if (x && x.stale) return;
           err.style.color = "#b91c1c";
-          err.textContent = x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
+          var code = x.other ? "C501" : x.status === 400 ? "B276" : x.status >= 500 ? "C500" : "B277"; // 1.2.8
+          err.textContent = codedMessage(code, x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
             : x.status === 400 ? "That email and password didn't match. Check them and try again."
             : x.status >= 500 ? "The online copy had a problem on its side, so you weren't signed in. Your internet is working. Try again later; if it keeps happening, send the Details line below to support."
-            : "Couldn't reach the online copy. Check the internet connection and try again."; // 1.2.5 — a server error isn't the internet
+            : "Couldn't reach the online copy. Check the internet connection and try again.");
+          logShownMessage("online copy sign-in", err.textContent); // 1.2.5 — a server error isn't the internet
           // 1.0.7 sign-in fix — the technical reason, under the friendly text and in the error log, so a failed sign-in can be diagnosed
           if (!x.other) {
             var why = signInDetail(x, form.p.value), small = document.createElement("span");
@@ -24909,7 +25140,8 @@ window.addEventListener("focus", applyBackupFlashState);
                 if (!old) return;
                 var tip = document.createElement("span");
                 tip.style.cssText = "display:block;margin-top:6px;color:#b45309;font-size:12.5px";
-                tip.textContent = "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again.";
+                tip.textContent = codedMessage("C502", "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again."); // 1.2.8
+                logShownMessage("online copy sign-in", tip.textContent);
                 err.appendChild(tip);
               }, function () {});
             }
@@ -24943,7 +25175,7 @@ window.addEventListener("focus", applyBackupFlashState);
   var bar = document.querySelector(".app-frozen-header .topbar"); if(!bar) return;
   // where the top bar ends on screen (below the test app's banner, until that scrolls away)
   var set = function(){ document.documentElement.style.setProperty("--kl-head-h", Math.max(0, bar.getBoundingClientRect().bottom) + "px"); };
-  set(); if(typeof ResizeObserver === "function") new ResizeObserver(set).observe(bar);
+  set(); if(typeof ResizeObserver === "function") new ResizeObserver(set).observe(bar.parentNode); // 1.2.8 — the whole header: the ledger banner can show above the bar
   window.addEventListener("resize", set); window.addEventListener("scroll", set, { passive: true });
 })();
 </script>

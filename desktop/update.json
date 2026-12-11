@@ -1,14 +1,14 @@
 {
-  "version": "1.2.7",
+  "version": "1.2.8",
   "minApp": "1.0.6",
-  "sha256": "84bac5d16f1b50b51c33fda69d86a6f101a865619625899e2795f7354cbb46e3",
-  "notes": "Online copy: things deleted on this computer are never brought back, and an item or saved order that is already here (the same item under another spelling of its supplier, like CHEQUERS_KITCHEN and CHEQUERS.KITCHEN, or an order with the same supplier, day, items and total) is not added twice. When a computer first joins the online copy, or after Restore everything, a box shows what the online copy has that this computer doesn’t: Add them, or Keep this computer’s data. The error log notes each join. After updating, the app tidies up once (a backup is saved first): doubled saved orders and doubled items go, and on a computer that got back things it had deleted, those go too. It may ask one or two Keep or Remove questions, then shows Tidy complete with what was removed. Costing: weeks with nothing spent are left out of the graph. Money columns are centred on every tab.",
-  "sig": "/PHcu7IhU7BWVpbBUOK0YH2wkJcMBNodzrmr1GL1/O8m0FMwlq8JpOQMbBWhFVkwNhRKX2mx+0m31WBZ1Xy6CQ==",
-  "page": "index-1.2.7.html",
+  "sha256": "d4653db696163ff8fe62b3a322f5a0f6fbb6077e119a53c48f2980e051ef6ba5",
+  "notes": "After an update, a What’s new box says what changed, until you click Dismiss. Costing: the spend graph has View buttons (Days, Weeks, Months, Quarters, or All four at once) and a Show list to see all suppliers, one supplier or one item. Every bar has its amount above it, and the app remembers what you picked. The “Checking the ledger” and “Ledger checked” messages now sit above the top bar, so Saved online and the Sync buttons stay in view, and “Checking the ledger” is blue. The last messages without a code have one now: online copy, updates, Restore everything, the ledger check and the app’s own warning boxes. With the 1.2.8 installer, the app also takes up less space (English only).",
+  "sig": "lHuRUG4Ro2Q/9nkUXmk7wBOPNXZyaDvlAWAgGZOnwXfn2bk7fZJNOwOiHDqi2colK0BDONBIDht0kQwe4sNGBw==",
+  "page": "index-1.2.8.html",
   "guides": {
-    "Complete-Guide.pdf": "2f423c1c2357571e34bcb6d7b442abbc5a07fac1d20e2112fc51bec30691844a",
-    "Quick-Guide.pdf": "54f78f461d2fbd400ccb4bce4fc3078d7c3c99591e179850a9de6476f7b820c9",
-    "When-Something-Goes-Wrong.pdf": "d0b632b56bbdb61c1090daa6b28dbdfb9d3c5dc0a41153862f7230a847ecac8f"
+    "Complete-Guide.pdf": "82b635ffd01859d28713efd71198a81b35c5cb3d1ad28787aaa30f207ddbf5af",
+    "Quick-Guide.pdf": "a7c4c75bfab1e2719a0d64d6e6e29998411fd709d56c9378fc5c491207a81c49",
+    "When-Something-Goes-Wrong.pdf": "ee5f69982c0fc067da836015f1d785ec48282c5bf91ade1a506e117dd2d49507"
   },
-  "guidesSig": "cGR6ySCOYc7f5lGzWvajp+Sb/g/ipyivlaSg4y756WhsUgWz20qRXeHFuj25JjfXfr/t9aWn4y5Nn3rMdeeuBw=="
+  "guidesSig": "Pl6kobAnz84BKmoIanmEdRSGP0cPYuBIPYxX4v1lE8hlGEgFs8k0+W4nXiyvolslPeGEZovsdXysZFle5kktCg=="
 }

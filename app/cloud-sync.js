@@ -461,7 +461,7 @@
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus("offline"); return Promise.resolve(); }
     var m = cloudMeta(), g = gen;
     var other = accountProblem(m);
-    if (other) { setStatus("error", "This device's ledger is linked to " + other + ". Sign out and sign in with that account."); return Promise.resolve(); }
+    if (other) { problem("C501", "This device's ledger is linked to " + other + ". Sign out and sign in with that account."); return Promise.resolve(); }
     if (!m.accountId && session.uid) { m.accountId = session.uid; m.account = session.email; }
     setStatus("syncing");
     var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 };
@@ -600,10 +600,10 @@
     }).then(function () {
       var retry = info.rejected && !rejectRetried;
       rejectRetried = !!info.rejected;
-      if (info.rejected && !retry) { setStatus("error", "The online copy kept " + info.rejected + " deletion" + (info.rejected === 1 ? "" : "s") + " over changes made here"); return; }
+      if (info.rejected && !retry) { problem("B278", "The online copy kept " + info.rejected + " deletion" + (info.rejected === 1 ? "" : "s") + " over changes made here"); return; }
       if (retry) {
         // edits to records deleted elsewhere: say so, and fetch the deletions now (once)
-        if (typeof toast === "function") toast("Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
+        if (typeof toast === "function") toast("B279", "Online copy: " + info.rejected + " change" + (info.rejected === 1 ? " was" : "s were") + " not kept because " + (info.rejected === 1 ? "that record was" : "those records were") + " deleted on another device");
         setTimeout(syncOnce, 0);
       }
       if (m.rejoin) { delete m.rejoin; changed = true; } // 1.2.7 — the careful join is done
@@ -612,7 +612,8 @@
       setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, sent: sent, conflicts: conflicts });
     }, function (e) {
       if (e && e.stale) return;
-      setStatus(session ? "error" : "signed-out", e && e.message ? e.message : String(e));
+      if (session) problem("B280", "Couldn't sync with the online copy, will retry: " + (e && e.message ? e.message : String(e)));
+      else setStatus("signed-out");
     }).then(function () {
       try {
         if (changed) { // saved even after a sign-out, so the ledger and its agreed state stay together
@@ -620,7 +621,7 @@
           if (applied) { try { renderAll(); } catch (e) {} }
         }
       } catch (e) {
-        setStatus("error", "Couldn't save on this device: " + (e && e.message ? e.message : String(e)));
+        problem("C503", "Couldn't save on this device: " + (e && e.message ? e.message : String(e)));
       } finally {
         running = null;
       }
@@ -643,10 +644,18 @@
 
   // ---------- status chip and sign-in ----------
   var chip = null;
+  var lastProblem = "";
+  // 1.2.8 — a problem has a code. The sync tries again every 30 seconds, so the same problem is counted and logged once until it clears
+  function problem(code, text) {
+    if (code + text !== lastProblem) { lastProblem = code + text; text = codedMessage(code, text); logShownMessage("online copy", text); }
+    else text = code + " \u00b7 " + text;
+    setStatus("error", text);
+  }
   function setStatus(s, err, info) {
     status.state = s; status.error = err || "";
-    if (s === "synced") status.at = new Date();
-    if (info && info.applied && typeof toast === "function") toast("Online copy: took in " + info.applied + " change" + (info.applied === 1 ? "" : "s") + " from other devices");
+    if (s === "synced") { status.at = new Date(); lastProblem = ""; }
+    if (s === "signed-out") lastProblem = "";
+    if (info && info.applied && typeof toast === "function") toast("A118", "Online copy: took in " + info.applied + " change" + (info.applied === 1 ? "" : "s") + " from other devices");
     draw();
   }
   function draw() {
@@ -711,10 +720,12 @@
         }).catch(function (x) {
           if (x && x.stale) return;
           err.style.color = "#b91c1c";
-          err.textContent = x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
+          var code = x.other ? "C501" : x.status === 400 ? "B276" : x.status >= 500 ? "C500" : "B277"; // 1.2.8
+          err.textContent = codedMessage(code, x.other ? "This device's ledger is linked to " + x.other + ", so it can't sync with a different account. Sign in with that account."
             : x.status === 400 ? "That email and password didn't match. Check them and try again."
             : x.status >= 500 ? "The online copy had a problem on its side, so you weren't signed in. Your internet is working. Try again later; if it keeps happening, send the Details line below to support."
-            : "Couldn't reach the online copy. Check the internet connection and try again."; // 1.2.5 — a server error isn't the internet
+            : "Couldn't reach the online copy. Check the internet connection and try again.");
+          logShownMessage("online copy sign-in", err.textContent); // 1.2.5 — a server error isn't the internet
           // 1.0.7 sign-in fix — the technical reason, under the friendly text and in the error log, so a failed sign-in can be diagnosed
           if (!x.other) {
             var why = signInDetail(x, form.p.value), small = document.createElement("span");
@@ -728,7 +739,8 @@
                 if (!old) return;
                 var tip = document.createElement("span");
                 tip.style.cssText = "display:block;margin-top:6px;color:#b45309;font-size:12.5px";
-                tip.textContent = "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again.";
+                tip.textContent = codedMessage("C502", "This computer's app (" + v + ") sends its name with \u00a9, which the online copy can't store. Install the 1.2.5 app on this computer (Mac zip or Windows Setup) and sign in again."); // 1.2.8
+                logShownMessage("online copy sign-in", tip.textContent);
                 err.appendChild(tip);
               }, function () {});
             }
