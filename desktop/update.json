@@ -1,14 +1,14 @@
 {
-  "version": "1.2.8",
+  "version": "1.2.9",
   "minApp": "1.0.6",
-  "sha256": "d4653db696163ff8fe62b3a322f5a0f6fbb6077e119a53c48f2980e051ef6ba5",
-  "notes": "After an update, a What’s new box says what changed, until you click Dismiss. Costing: the spend graph has View buttons (Days, Weeks, Months, Quarters, or All four at once) and a Show list to see all suppliers, one supplier or one item. Every bar has its amount above it, and the app remembers what you picked. The “Checking the ledger” and “Ledger checked” messages now sit above the top bar, so Saved online and the Sync buttons stay in view, and “Checking the ledger” is blue. The last messages without a code have one now: online copy, updates, Restore everything, the ledger check and the app’s own warning boxes. With the 1.2.8 installer, the app also takes up less space (English only).",
-  "sig": "lHuRUG4Ro2Q/9nkUXmk7wBOPNXZyaDvlAWAgGZOnwXfn2bk7fZJNOwOiHDqi2colK0BDONBIDht0kQwe4sNGBw==",
-  "page": "index-1.2.8.html",
+  "sha256": "98ca0811ed05d1032a7032e8864cc84662b3ad5544bbed2afe1af25041c7136f",
+  "notes": "Search help: type what you want to do and read the matching part of the guides, even with no internet (Settings › Help & support, or ⋯ at the top). Costing: choose any 1 to 8 totals, just above them, and the suppliers box and Top items each have their own time list. Restore from backup is now Bring back something deleted, in Settings › Backups.",
+  "sig": "gYmAHcksH18Ujox3OHCHjOWFVm2iHo/sK2R3xyMUM7VDXTUdc+cUXXmE67jTmGBOGVQsYzaNw4qGkMkcnrkMAQ==",
+  "page": "index-1.2.9.html",
   "guides": {
-    "Complete-Guide.pdf": "2c318d3268ad38d0f9012f5b4175c3b17f77292fcb11a1298520fc6f6cec025a",
-    "Quick-Guide.pdf": "08ef7a937ee0cb6a5461afbbe5e6ec6198c5f4ccc9dff89389d447059e207eee",
-    "When-Something-Goes-Wrong.pdf": "2c59d7136096d17821f6aa48e85546bfc214e7a79af2ec809fc635db197509d4"
+    "Complete-Guide.pdf": "98cf051cd5fa683d33ba2147f2fb79a4ab23e1f02dd9f412529d3ca8512f74b6",
+    "Quick-Guide.pdf": "037c2ea3e839e2425a8d383536ed20ef7e558ffcbf4c84ed239c995516d9b81f",
+    "When-Something-Goes-Wrong.pdf": "21ee6d2da5ec39f21d1215a36408125eff8bbfb22eb0853dce341fb791595209"
   },
-  "guidesSig": "v9fXg00Z6qfi1s9eqvYVdkXv6oSSZG7t+n1gaQXbsqzDaG2NXQ8iD2jtkCwG68BZwIyakrYkJuKzzVaIAsQ8Dg=="
+  "guidesSig": "/RennV767j1ADVKIiQtMLX4IOfDCrQl0A7O/iz2vgOYUp+oSU86FsZOtrY9rUvvrggkchc7BVqAPNTxrynhGAg=="
 }
