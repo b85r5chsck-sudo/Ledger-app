@@ -1,14 +1,27 @@
 {
-  "version": "1.2.9",
+  "version": "1.3.0",
   "minApp": "1.0.6",
-  "sha256": "98ca0811ed05d1032a7032e8864cc84662b3ad5544bbed2afe1af25041c7136f",
-  "notes": "Search help: type what you want to do and read the matching part of the guides, even with no internet (Settings › Help & support, or ⋯ at the top). Costing: choose any 1 to 8 totals, just above them, and the suppliers box and Top items each have their own time list. Restore from backup is now Bring back something deleted, in Settings › Backups.",
-  "sig": "gYmAHcksH18Ujox3OHCHjOWFVm2iHo/sK2R3xyMUM7VDXTUdc+cUXXmE67jTmGBOGVQsYzaNw4qGkMkcnrkMAQ==",
-  "page": "index-1.2.9.html",
+  "sha256": "d66e6f60fecde2c6691095a92537f24e90077af866b03c8ba3e9abb343769e99",
+  "notes": "Orders: suppliers have delivery days, and the order shows the expected delivery date in bold. A sent order can be fixed or cancelled, and Costing uses the right amount. Clear ticks leaves Price varies ticked. Recipes keep the old gram price when an item changes to each, until someone presses Accept. Deleted things go for good after 30 days unless kept. Every device has its own name. File names show the month. The app saves by itself when the network drive comes back, and a new computer can use the same folders as the others in one go. Updates can now put in a new installer too. All prices show 2 decimal places, rounded up.",
+  "sig": "HIyPwthG+bAFqe4RX5z0NZCU5FlGuRv9owzY+czpMwpsbJA6xNccgJScCq+eoOTZ9aow/lmAajGwlqWP+NQlBA==",
+  "page": "index-1.3.0.html",
   "guides": {
-    "Complete-Guide.pdf": "98cf051cd5fa683d33ba2147f2fb79a4ab23e1f02dd9f412529d3ca8512f74b6",
-    "Quick-Guide.pdf": "037c2ea3e839e2425a8d383536ed20ef7e558ffcbf4c84ed239c995516d9b81f",
-    "When-Something-Goes-Wrong.pdf": "21ee6d2da5ec39f21d1215a36408125eff8bbfb22eb0853dce341fb791595209"
+    "Complete-Guide.pdf": "54d40ab3f959066a289bb7ee78da014ac3326ae97b2f7d351ba838d06cbb78dd",
+    "Quick-Guide.pdf": "d2e1f798722e2750315c99b583d447cf2dd264acdab0d963a093c4f9152ddd30",
+    "When-Something-Goes-Wrong.pdf": "871becfa2c25814244dad3f21e488751dd91845fe9a0ecf048da9906a6d4bca3"
   },
-  "guidesSig": "/RennV767j1ADVKIiQtMLX4IOfDCrQl0A7O/iz2vgOYUp+oSU86FsZOtrY9rUvvrggkchc7BVqAPNTxrynhGAg=="
+  "guidesSig": "aiAZxD/opO5d2T58Fwxblb2jIW0wZmg9rZUy6ZUshVGbB6eLNqQBDXm2X4uFHyYCqt68zwtAHgnPHmYOxOrECw==",
+  "installers": {
+    "mac": {
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.0/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "880d468a26316c57dceb7dc2592241745cb99e78019ce35bf90d27180713e785",
+      "size": 108202098
+    },
+    "win": {
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.0/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "b7558678ed10dee953c65cf7244237fbc9aa42065cb2fb97e585548cfd922de5",
+      "size": 90563332
+    }
+  },
+  "installersSig": "VRuysWCoN/A5EiQSSvgvpmt8fTd7sGS1gOq8VPtkyYZ3+yFGk5Q3xY2FudpDFwdWtgmIc6Cpu2ZvluLQaDkQBg=="
 }
