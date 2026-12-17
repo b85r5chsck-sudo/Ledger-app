@@ -49,11 +49,13 @@
   function fpOf(data) { return sharedFingerprint(stable(data)); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function newId(kind) { return kind + "_" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : uid("c")); }
-  function computer() { try { return String((state.meta && state.meta.computerName) || "") || "This device"; } catch (e) { return "This device"; } }
+  function computer() { try { return String((typeof computerName === "function" && computerName()) || (state.meta && state.meta.computerName) || "") || "This device"; } catch (e) { return "This device"; } } // 1.2.9 — the device's own name
   function cloudMeta() {
     state.meta = state.meta || {};
     var m = state.meta.cloud = state.meta.cloud || {};
-    m.base = m.base || {};      // "kind:id" -> { fp, nk }  (nk = name key, for first meetings)
+    // "kind:id" -> { fp, nk, mine, here }: fp = the agreed version, nk = name key (for first meetings),
+    // mine = the last version this device sent, here = see settleTaken
+    m.base = m.base || {};
     m.lastRev = m.lastRev || 0; // highest server rev taken in
     return m;
   }
@@ -61,7 +63,8 @@
   // ---------- records in this device's state ----------
   function itemData(it) { var d = clone(it); delete d.id; delete d.cloudId; delete d.ledgerPrevName; return d; }
   function supplierData(s) { var d = clone(s); delete d.id; delete d.cloudId; return d; }
-  function recipeData(r) { var d = recipeToShared(r); delete d.sid; d.sharedId = r.sharedId || null; return JSON.parse(JSON.stringify(d)); }
+  // 1.3.1 — a Menu Item Recipe's place in the ledger isn't part of it here: adding it would make every one of them look changed
+  function recipeData(r) { var d = recipeToShared(r), b = d.type === "menuitem"; delete d.sid; d.sharedId = b && r.sharedId || null; if (!b) d.aka = []; return JSON.parse(JSON.stringify(d)); }
   function orderData(o) { return orderToShared(o).order; }
 
   var LIST = {
@@ -86,9 +89,18 @@
         var id = idOf(kind, obj); if (!id) return;
         var data = DATA[kind](obj);
         out[kind + ":" + id] = { kind: kind, id: id, obj: obj, data: data, fp: fpOf(data), nk: NAMEKEY[kind](data) };
+        if (kind === "recipe" && data.incVat !== undefined) out[kind + ":" + id].fp130 = fpOf(Object.assign({}, data, { incVat: undefined })); // 1.3.1 — the same recipe as 1.3.0 sent it
       });
     });
     return out;
+  }
+
+  // 1.3.1 — the online copy's side of vatTickBaseline
+  function vatBase() {
+    var m = state.meta && state.meta.cloud; if (!m || m.vatBase) return;
+    var now = snapshot(), base = m.base || {};
+    Object.keys(now).forEach(function (k) { var b = base[k], f = now[k].fp130; if (b && !b.deleted && f && (f === b.fp || f === b.here)) b.v = now[k].fp; });
+    m.vatBase = true;
   }
 
   // Records made before this device met the online copy get a cloudId: the
@@ -272,6 +284,34 @@
       (r.ingredients || []).forEach(function (g) { if (!g.itemId && g.sharedRef) { var id = resolveSharedItemRef(g.sharedRef); if (id) { g.itemId = id; delete g.customName; delete g.sharedRef; g.customCostPerGramOrEach = null; } } });
       if (!r.completedItemId && r.sharedCompleted) { var cid = resolveSharedItemRef(r.sharedCompleted); if (cid) { r.completedItemId = cid; delete r.sharedCompleted; } }
     });
+  }
+
+  // 1.3.0 — what people can see of a record; the rest is the app's own bookkeeping
+  function seenFp(kind, data) {
+    var d = clone(data);
+    if (kind === "recipe") ["sharedId", "aka", "old", "oldCodes"].forEach(function (f) { delete d[f]; });
+    return fpOf(d);
+  }
+  function labelOf(kind, d) { d = d || {}; return kind === "order" ? "order for " + (d.supplier || "a supplier") : String(d.name || "").trim() || "no name"; }
+  // 1.3.0 — straight after records are taken in. Two devices can hold the same record with a small hidden
+  // difference (a supplier spelt another way, another hidden id), so what is here now isn't exactly what came in.
+  // This device's version is still sent, but only once: if it is the one sent last time, the other device has had it
+  // and answered, and sending it again would go round for ever (MORNAY SAUCE, December 2026). It is noted as "here"
+  // and only goes up again after a real change.
+  // taken: { "kind:id": the record as it was here before, or null }. Returns the ones that changed something people can see.
+  function settleTaken(taken, base) {
+    var keys = Object.keys(taken), out = [];
+    if (!keys.length) return out;
+    relink();
+    if (typeof tidyBeforeSave === "function") tidyBeforeSave();
+    var now = snapshot();
+    keys.forEach(function (k) {
+      var n = now[k], b = base[k], was = taken[k];
+      if (!n) return;
+      if (b && !b.deleted && n.fp !== b.fp && n.fp === b.mine) b.here = n.fp;
+      if (!was || seenFp(n.kind, was.data) !== seenFp(n.kind, n.data)) out.push({ kind: n.kind, label: labelOf(n.kind, n.data) });
+    });
+    return out;
   }
 
   // ---------- 1.2.7: what's already here, and the careful join ----------
@@ -463,12 +503,16 @@
     var other = accountProblem(m);
     if (other) { problem("C501", "This device's ledger is linked to " + other + ". Sign out and sign in with that account."); return Promise.resolve(); }
     if (!m.accountId && session.uid) { m.accountId = session.uid; m.account = session.email; }
+    vatBase(); if (typeof vatTickBaseline === "function") vatTickBaseline(); // 1.3.1
     setStatus("syncing");
-    var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 };
+    var changed = false, applied = 0, conflicts = 0, sent = 0, info = { rejected: 0 }, changes = []; // changes: 1.3.0, the names for A118
+    var clash = []; // 1.3.1 — recipes two devices changed
     var twinGone = false; // 1.2.7 — a record here was taken off as a double by another device
     var took = { item: 0, supplier: 0, recipe: 0, order: 0, removed: 0 }, skipped = { deleted: 0, double: 0 }, kept = 0, removedOnline = 0, joinChoice = "", wasJoin = !m.lastRev || !!m.rejoin; // 1.2.7
     running = pullSince(m.lastRev, g).then(function (rows) {
       stale(g);
+      if (noteDevices(rows, m)) changed = true; // 1.2.9 — the names in use on every device
+      if (noteOrderSettings(rows, m)) changed = true; // 1.3.1
       // 1.2.7 — a careful join: this device's first sync, or its first after Restore everything
       var firstMeeting = !m.lastRev || !!m.rejoin;
       // first meetings: give local records the ids of same-named online ones,
@@ -490,10 +534,13 @@
       var latest = {}; rows.forEach(function (r) { latest[r.kind + ":" + r.key] = r; if (r.rev > maxRev) maxRev = r.rev; });
       var here = whatsHere(), hasData = !!(state.items.length || state.orders.length || state.recipes.length);
       var incoming = [];
+      var taken = {};
       function take(r, l) {
         applyRemote(r, l); applied++; changed = true;
-        if (r.deleted) took.removed++; else { took[r.kind]++; noteHere(here, r); }
+        if (r.deleted) { took.removed++; changes.push(labelOf(r.kind, l && l.data) + " (deleted)"); }
+        else { taken[r.kind + ":" + r.key] = l || null; noteHere(here, r); }
       }
+      function settle() { settleTaken(taken, base).forEach(function (c) { took[c.kind]++; changes.push(c.label); }); taken = {}; }
 
       // 1. online changes (items before recipes, so ingredients can link)
       Object.keys(latest).filter(function (k) { return KINDS.indexOf(latest[k].kind) >= 0; })
@@ -513,8 +560,9 @@
           }
           if (!l && b && !b.deleted) return; // deleted here: the deletion goes up below
           if (l && l.fp === r.fp) { base[k] = { fp: r.fp, nk: l.nk }; changed = true; return; } // already the same
-          if (l && (!b || b.deleted || l.fp !== b.fp)) { // changed here too: this device's version goes up below
-            if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
+          if (l && (!b || b.deleted || (l.fp !== b.fp && l.fp !== b.here && l.fp !== b.v))) { // changed here too: this device's version goes up below
+            if (r.kind === "order" && r.data && l.obj && typeof mergeOrderPrices === "function" && mergeOrderPrices(l.obj, r.data)) { changed = true; applied++; changes.push(labelOf("order", r.data)); } // 1.2.5 — keeping the other device's Price varies prices (and redrawing)
+            if (r.kind === "recipe" && !recipeVersionsHad[recipeContentText(r.data)] && keepOtherRecipe(l.obj, r.data, r.updated_by)) { clash.push(l.data.name || ""); changed = true; applied++; } // 1.3.1 — the other version is kept to look at (and drawn)
             conflicts++; return;
           }
           if (!l && !b) { // 1.2.7 — new online and never seen on this device
@@ -530,8 +578,9 @@
             if (firstMeeting && hasData) { incoming.push(k); return; } // asked about below, never merged in blind
           }
           take(r, l);
-          base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data) };
+          base[k] = { fp: r.fp, nk: NAMEKEY[r.kind](r.data), mine: (b && b.mine) || undefined };
         });
+      settle(); // now, before anyone can change anything
 
       // 1.2.7 — a careful join with things online that this device doesn't have: the person chooses
       var decided = incoming.length ? askJoin(incoming.map(function (k) { return latest[k]; }), g) : Promise.resolve("add");
@@ -571,10 +620,11 @@
             var nk2 = p.kind === "order" ? uid("order") : newId(p.kind), d2 = clone(p.data || {});
             if (p.kind === "order") d2.id = nk2;
             var p2 = { kind: p.kind, key: nk2, data: d2, fp: p.fp, deleted: false };
-            applyRemote(p2, null); applied++; changed = true; noteHere(h2, p2);
+            applyRemote(p2, null); applied++; changed = true; noteHere(h2, p2); changes.push(labelOf(p2.kind, d2));
             delete m.parked[k];
           });
         }
+        settle();
         if (applied) relink();
         if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
 
@@ -582,8 +632,8 @@
         var now = snapshot(), out = [];
         Object.keys(now).forEach(function (k) {
           var n = now[k], b = base[k];
-          if (b && !b.deleted && b.fp === n.fp) return;
-          out.push({ k: k, nb: { fp: n.fp, nk: n.nk },
+          if (b && !b.deleted && (b.fp === n.fp || b.here === n.fp)) return;
+          out.push({ k: k, nb: { fp: n.fp, nk: n.nk, mine: n.fp },
             row: { kind: n.kind, key: n.id, data: n.data, fp: n.fp, deleted: false, updated_by: computer() } });
         });
         Object.keys(base).forEach(function (k) {
@@ -595,9 +645,12 @@
         });
         sent = out.length;
         if (out.length) changed = true;
-        return push(out, base, g, info);
+        return push(out, base, g, info).then(function () { return sendOrderSettings(m, g); }); // 1.3.1
       });
     }).then(function () {
+      // 1.3.1 — this device's letter is taken, and told to the others, before its first order
+      var hadLetter = !!readJsonKey(ORDER_LETTER_KEY);
+      if (!checkOrderLetter() && !hadLetter && !info.rejected && orderNumberSettings().mode !== "never") { settled = true; orderLetter(); lastAnnounce = 0; }
       var retry = info.rejected && !rejectRetried;
       rejectRetried = !!info.rejected;
       if (info.rejected && !retry) { problem("B278", "The online copy kept " + info.rejected + " deletion" + (info.rejected === 1 ? "" : "s") + " over changes made here"); return; }
@@ -609,7 +662,9 @@
       if (m.rejoin) { delete m.rejoin; changed = true; } // 1.2.7 — the careful join is done
       reportSync(wasJoin, took, skipped, kept, removedOnline, joinChoice);
       if (!info.rejected) settled = true; // 1.2.7 — the one-off tidy waits for this
-      setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, sent: sent, conflicts: conflicts });
+      announceDevice(false); // 1.2.9
+      sayRecipeClash(clash); // 1.3.1
+      setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, changes: changes, sent: sent, conflicts: conflicts });
     }, function (e) {
       if (e && e.stale) return;
       if (session) problem("B280", "Couldn't sync with the online copy, will retry: " + (e && e.message ? e.message : String(e)));
@@ -628,6 +683,85 @@
     });
     return running;
   }
+
+  // 1.2.9 — NAMES IN USE: each device that syncs keeps one line online (kind "meta", key "device:<id>") with its
+  // name, its kind and when it last synced, so every device sees the same names. "Free up name" marks another
+  // device's line freed (never deleted: the online copy keeps a deleted line deleted for good). A device that
+  // finds its own name freed forgets it and is asked for a name again.
+  var lastAnnounce = 0;
+  function myDeviceId() { return typeof computerId === "function" ? computerId() : ""; }
+  function noteDevices(rows, m) {
+    var any = false, mine = myDeviceId();
+    m.devices = m.devices || {};
+    rows.forEach(function (r) {
+      if (r.kind !== "meta" || String(r.key).indexOf("device:") !== 0 || r.deleted || !r.data) return;
+      var id = String(r.key).slice(7), d = r.data;
+      var wasD = m.devices[id] || {}; // 1.3.1 — the order letter stays this device's for good, also when an older app writes the line without it
+      m.devices[id] = { name: String(d.name || ""), kind: String(d.kind || ""), at: String(d.at || ""), freed: !!d.freed, by: String(r.updated_by || ""), letter: String(d.letter || wasD.letter || ""), letterAt: String(d.letterAt || wasD.letterAt || ""), run: d.run || wasD.run || null };
+      if (id === mine) {
+        if (d.run) raiseOrderRun(d.run); // this device's own count, if its storage was cleared or an older backup put back
+        if (d.letter && !readJsonKey(ORDER_LETTER_KEY)) lsSet(ORDER_LETTER_KEY, JSON.stringify({ letter: String(d.letter), since: String(d.letterAt || ""), by: id }));
+      }
+      any = true;
+      if (id === mine && d.freed && typeof computerName === "function" && computerName() && String(d.name || "").toLowerCase() === computerName().toLowerCase()) {
+        try { localStorage.setItem(COMPUTER_NAME_KEY, ""); } catch (e) {}
+        lastAnnounce = 0;
+        if (typeof updateComputerNameUI === "function") updateComputerNameUI();
+        if (typeof maybeAskDeviceName === "function") setTimeout(maybeAskDeviceName, 0);
+      }
+    });
+    return any;
+  }
+  function deviceRow(id, data) {
+    return { kind: "meta", key: "device:" + id, data: data, fp: fpOf(data), deleted: false, updated_by: computer() };
+  }
+  function putDeviceRow(id, data) {
+    return api("?on_conflict=owner,kind,key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([deviceRow(id, data)]) }, gen);
+  }
+  // 1.3.1 — the order number settings are the same on every device: one line (kind "meta", key "settings:orders"), the newest wins
+  var ORDERS_KEY = "settings:orders";
+  function noteOrderSettings(rows, m) {
+    var any = false;
+    rows.forEach(function (r) {
+      if (r.kind !== "meta" || r.key !== ORDERS_KEY || r.deleted || !r.data) return;
+      var here = state.meta.orderNumbers || {};
+      if (String(r.data.at || "") > String(here.at || "")) { state.meta.orderNumbers = { mode: String(r.data.mode || ""), start: String(r.data.start || ""), at: String(r.data.at) }; any = true; }
+      m.ordersSent = String(r.data.at || "");
+    });
+    return any;
+  }
+  function sendOrderSettings(m, g) {
+    var s = state.meta.orderNumbers;
+    if (!s || !s.at || s.at <= (m.ordersSent || "")) return Promise.resolve();
+    var data = { mode: s.mode, start: s.start, at: s.at };
+    return api("?on_conflict=owner,kind,key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ kind: "meta", key: ORDERS_KEY, data: data, fp: fpOf(data), deleted: false, updated_by: computer() }]) }, g)
+      .then(function () { m.ordersSent = data.at; });
+  }
+  // this device's own line: when its name changes, and once every 6 hours so "last seen" stays true
+  function announceDevice(force) {
+    var name = typeof computerName === "function" ? computerName() : "", id = myDeviceId();
+    var letter = readJsonKey(ORDER_LETTER_KEY); if (letter && letter.by !== id) letter = null; // 1.3.1
+    if (!session || !id || (!name && !letter)) return Promise.resolve();
+    if (!force && Date.now() - lastAnnounce < 6 * 3600 * 1000) return Promise.resolve();
+    var kind = "", m = cloudMeta(); try { kind = localStorage.getItem(DEVICE_KIND_KEY) || ""; } catch (e) {}
+    var data = { name: name, kind: kind, at: new Date().toISOString() };
+    if (letter) { data.letter = letter.letter; data.letterAt = letter.since; data.run = orderRun(); }
+    lastAnnounce = Date.now();
+    return putDeviceRow(id, data).then(function () { m.devices = m.devices || {}; m.devices[id] = { name: name, kind: kind, at: data.at, freed: false, by: name, letter: data.letter || "", letterAt: data.letterAt || "", run: data.run || null }; quietPersist(); })
+      .catch(function () { lastAnnounce = 0; });
+  }
+  window.klDevices = {
+    list: function () { var m = state.meta && state.meta.cloud; return (m && m.devices) || {}; },
+    announce: function () { return announceDevice(true); },
+    free: function (id, name) {
+      if (!session) return Promise.resolve(); // not signed in: only the ledger's list changes
+      var m = cloudMeta(), d = (m.devices || {})[id];
+      if (!d) return Promise.resolve(); // never on the online copy
+      var data = { name: d.name || name, kind: d.kind || "", at: new Date().toISOString(), freed: true };
+      if (d.letter) { data.letter = d.letter; data.letterAt = d.letterAt || ""; if (d.run) data.run = d.run; } // 1.3.1 — its order letter is never given to another device
+      return putDeviceRow(id, data).then(function () { m.devices[id] = Object.assign({ by: computer() }, data); quietPersist(); });
+    }
+  };
 
   // persist() saves locally and starts the Excel sync as usual; this only
   // saves, without scheduling another online sync for our own change.
@@ -655,11 +789,13 @@
     status.state = s; status.error = err || "";
     if (s === "synced") { status.at = new Date(); lastProblem = ""; }
     if (s === "signed-out") lastProblem = "";
-    if (info && info.applied && typeof toast === "function") toast("A118", "Online copy: took in " + info.applied + " change" + (info.applied === 1 ? "" : "s") + " from other devices");
+    var ch = (info && info.changes) || []; // 1.3.0 — only what people can see, and what it was
+    if (ch.length && typeof toast === "function") toast("A118", "Online copy: took in " + ch.length + " change" + (ch.length === 1 ? "" : "s") + " from other devices: " + ch.slice(0, 3).join(", ") + (ch.length > 3 ? " and " + (ch.length - 3) + " more" : ""));
     draw();
   }
   function draw() {
     if (!chip) return;
+    drawRecipeSignInNote(); // 1.3.1
     var t, colour = "#666";
     if (!session) { t = "Online copy: sign in"; colour = "#b45309"; }
     else if (status.state === "syncing") t = "Online copy: syncing…";
@@ -755,7 +891,7 @@
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, vatBase: vatBase, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();

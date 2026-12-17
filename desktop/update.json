@@ -1,27 +1,27 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.2",
   "minApp": "1.0.6",
-  "sha256": "d66e6f60fecde2c6691095a92537f24e90077af866b03c8ba3e9abb343769e99",
-  "notes": "Orders: suppliers have delivery days, and the order shows the expected delivery date in bold. A sent order can be fixed or cancelled, and Costing uses the right amount. Clear ticks leaves Price varies ticked. Recipes keep the old gram price when an item changes to each, until someone presses Accept. Deleted things go for good after 30 days unless kept. Every device has its own name. File names show the month. The app saves by itself when the network drive comes back, and a new computer can use the same folders as the others in one go. Updates can now put in a new installer too. All prices show 2 decimal places, rounded up.",
-  "sig": "HIyPwthG+bAFqe4RX5z0NZCU5FlGuRv9owzY+czpMwpsbJA6xNccgJScCq+eoOTZ9aow/lmAajGwlqWP+NQlBA==",
-  "page": "index-1.3.0.html",
+  "sha256": "7fc7e7b5917c79c35286a96f2639102f5f7aed5661ee17133547222c0fd16319",
+  "notes": "The delivery date is always asked for, also when the supplier has no delivery days, and an order without one says to be confirmed. A second order to a supplier on the same day has its own Word document, with or without an order number. Order numbers start on Ask each time; a device where someone picked another setting keeps it.",
+  "sig": "aT+IV4xqQuHBNtXObJwdQLVWSGU6UHs/dFnk3T4eSI0007+eUwXHtMZYoZqkYK+Cot25BrQX7q0JK+Vd2UC9DA==",
+  "page": "index-1.3.2.html",
   "guides": {
-    "Complete-Guide.pdf": "54d40ab3f959066a289bb7ee78da014ac3326ae97b2f7d351ba838d06cbb78dd",
-    "Quick-Guide.pdf": "d2e1f798722e2750315c99b583d447cf2dd264acdab0d963a093c4f9152ddd30",
-    "When-Something-Goes-Wrong.pdf": "871becfa2c25814244dad3f21e488751dd91845fe9a0ecf048da9906a6d4bca3"
+    "Complete-Guide.pdf": "2863f1816125f916ffd30d1df715074daa1eb3705564a951b25ce2d14dcc2f5a",
+    "Quick-Guide.pdf": "6956d62b286d4ae745118b927ad566d64793b14cf4bfe894dbfa846a87a20ffe",
+    "When-Something-Goes-Wrong.pdf": "beafb75db6c766eef8facab24650ce985116172e556cee6fb764ac787308d338"
   },
-  "guidesSig": "aiAZxD/opO5d2T58Fwxblb2jIW0wZmg9rZUy6ZUshVGbB6eLNqQBDXm2X4uFHyYCqt68zwtAHgnPHmYOxOrECw==",
+  "guidesSig": "e5J42xFIN2520jW78DiDzi95YpbsUpx8H7r2TTDzwZDkpXqbOTx10P9W5+lSmubI9lcIlez+FRVaGIhmTtprCQ==",
   "installers": {
     "mac": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.0/Chequers.Kitchen.Ledger.Mac.zip",
-      "sha256": "880d468a26316c57dceb7dc2592241745cb99e78019ce35bf90d27180713e785",
-      "size": 108202098
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.2/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "6ac3e33480b3d4a8e8fde4b20cdb7fd7f678ef397cd13413921fe712993cba17",
+      "size": 108853285
     },
     "win": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.0/Chequers.Kitchen.Ledger.Setup.exe",
-      "sha256": "b7558678ed10dee953c65cf7244237fbc9aa42065cb2fb97e585548cfd922de5",
-      "size": 90563332
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.2/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "45477789344cbefe8756f371973aa446aa7dfae360adeb110ae0254d8be2fac5",
+      "size": 91002087
     }
   },
-  "installersSig": "VRuysWCoN/A5EiQSSvgvpmt8fTd7sGS1gOq8VPtkyYZ3+yFGk5Q3xY2FudpDFwdWtgmIc6Cpu2ZvluLQaDkQBg=="
+  "installersSig": "lsw5E8DCp63Yv8T56EqXke/cGzzFC97bUg+ZZqMsXVcE3rtXhMnHn9FddHqkX+1mK+o9eywN40XaLlblCq/+Dg=="
 }
