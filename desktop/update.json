@@ -1,27 +1,27 @@
 {
-  "version": "1.3.2",
-  "minApp": "1.0.6",
-  "sha256": "7fc7e7b5917c79c35286a96f2639102f5f7aed5661ee17133547222c0fd16319",
-  "notes": "The delivery date is always asked for, also when the supplier has no delivery days, and an order without one says to be confirmed. A second order to a supplier on the same day has its own Word document, with or without an order number. Order numbers start on Ask each time; a device where someone picked another setting keeps it.",
-  "sig": "aT+IV4xqQuHBNtXObJwdQLVWSGU6UHs/dFnk3T4eSI0007+eUwXHtMZYoZqkYK+Cot25BrQX7q0JK+Vd2UC9DA==",
-  "page": "index-1.3.2.html",
+  "version": "1.3.4",
+  "minApp": "1.3.4",
+  "sha256": "ebfd7ae4e23c3ac18465ac232ff05cf5913eb6e4d4d52d4f361f768e5295497e",
+  "notes": "A new Menu Maker tab on Mac and Windows computers. It makes a printed A4 menu from your Menu Item Recipes and supplier items, with prices, an allergen sign after each dish and a key at the bottom. Drag dishes and sections where you want them, pick a layout and fonts, and add your own background, photos and logos. Menu prices never change by themselves. Undo and the Ledger check no longer leave the recipe list saying there are no recipes.",
+  "sig": "H3vk8Kab/NQR7rot26M6I/9guBfJ/pUC4xoUInelCLXcZTfTyXi3ohAOiUS3TA/5SbyHE7xWDzYeJaLMVnUjCg==",
+  "page": "index-1.3.4.html",
   "guides": {
-    "Complete-Guide.pdf": "2863f1816125f916ffd30d1df715074daa1eb3705564a951b25ce2d14dcc2f5a",
-    "Quick-Guide.pdf": "6956d62b286d4ae745118b927ad566d64793b14cf4bfe894dbfa846a87a20ffe",
-    "When-Something-Goes-Wrong.pdf": "beafb75db6c766eef8facab24650ce985116172e556cee6fb764ac787308d338"
+    "Complete-Guide.pdf": "7642d57a694f4c1916c373dfe398d8f9a32561763a5bd91ff2bc9a07fae18aa4",
+    "Quick-Guide.pdf": "41a2a44286e9290d7f328e2950716be926653b9a06e2b33b3a1a3c43d4d0c846",
+    "When-Something-Goes-Wrong.pdf": "4f9af90160af1ae4d1e27ef34dd42195f107c434efadb7402a40e98525bea220"
   },
-  "guidesSig": "e5J42xFIN2520jW78DiDzi95YpbsUpx8H7r2TTDzwZDkpXqbOTx10P9W5+lSmubI9lcIlez+FRVaGIhmTtprCQ==",
+  "guidesSig": "eK2KWZNL5q9VshwEYOdhquAyg4ncUTdBT8LfVSKaZlP9kAJ9wLsFu6RDqn/qY+zIsjZztpWmz+h+6FI9L2qgAA==",
   "installers": {
     "mac": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.2/Chequers.Kitchen.Ledger.Mac.zip",
-      "sha256": "6ac3e33480b3d4a8e8fde4b20cdb7fd7f678ef397cd13413921fe712993cba17",
-      "size": 108853285
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.4/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "32337a67173aefef937c5eb7e10199558e3158144f7eabf02bb7deb5ab7c8f96",
+      "size": 126357960
     },
     "win": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.2/Chequers.Kitchen.Ledger.Setup.exe",
-      "sha256": "45477789344cbefe8756f371973aa446aa7dfae360adeb110ae0254d8be2fac5",
-      "size": 91002087
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.4/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "a7409ecebe2e58452284ba27401bdf15223744cee2b3b5b9af20099bd7d5369e",
+      "size": 107372323
     }
   },
-  "installersSig": "lsw5E8DCp63Yv8T56EqXke/cGzzFC97bUg+ZZqMsXVcE3rtXhMnHn9FddHqkX+1mK+o9eywN40XaLlblCq/+Dg=="
+  "installersSig": "svKzhuS9ZBFAwhsWwi6vbT6BkTeBtVcwox1QRpjlVZG7G2L20loMp9/Z7utjL2AnEmYsW54SarDxRtrzIKs7Cg=="
 }
