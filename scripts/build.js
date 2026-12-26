@@ -71,6 +71,12 @@ if (/<\/script/i.test(cloudSync)) { console.error("app/cloud-sync.js must not co
 html = html.replace(MAIN_END, (m, a, b) => a + "\n" + cloudSync + "\n" + b);
 fs.writeFileSync(path.join(out, "index.html"), html);
 
+// 1.3.5: the version that is on the website now, for Settings > Check now on iPhones and iPads. It is read
+// straight from the website, so it is not in the worker's file list below, and _headers says never keep it.
+const version = (html.match(/\bvar APP_VERSION = "(\d+\.\d+\.\d+(?:\.\d+)?)";/) || [])[1];
+if (!version) { console.error("app/index.html: can't find its APP_VERSION"); process.exit(1); }
+fs.writeFileSync(path.join(out, "version.json"), JSON.stringify({ version }) + "\n");
+
 // 1.0.6: signed desktop page updates (made by the desktop project's tools/update-signing/make-release.js),
 // served at /desktop/update.json. Only update.json and index-<version>.html are copied.
 const desk = path.join(root, "desktop");

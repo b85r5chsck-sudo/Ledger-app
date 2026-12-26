@@ -6,3 +6,5 @@
   Cache-Control: no-cache, no-transform
 /sw.js
   Cache-Control: no-store, no-transform
+/version.json
+  Cache-Control: no-store, no-transform
