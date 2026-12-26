@@ -1,27 +1,27 @@
 {
-  "version": "1.3.4",
-  "minApp": "1.3.4",
-  "sha256": "ebfd7ae4e23c3ac18465ac232ff05cf5913eb6e4d4d52d4f361f768e5295497e",
-  "notes": "A new Menu Maker tab on Mac and Windows computers. It makes a printed A4 menu from your Menu Item Recipes and supplier items, with prices, an allergen sign after each dish and a key at the bottom. Drag dishes and sections where you want them, pick a layout and fonts, and add your own background, photos and logos. Menu prices never change by themselves. Undo and the Ledger check no longer leave the recipe list saying there are no recipes.",
-  "sig": "H3vk8Kab/NQR7rot26M6I/9guBfJ/pUC4xoUInelCLXcZTfTyXi3ohAOiUS3TA/5SbyHE7xWDzYeJaLMVnUjCg==",
-  "page": "index-1.3.4.html",
+  "version": "1.3.5",
+  "minApp": "1.3.5",
+  "sha256": "027170abfd3836252079b4c787058085cfc977940a4fe0bc2fc949f5c035d337",
+  "notes": "Computers linked to the same ledger now share their Menu Maker menus, with every background, photo and logo, in a Menus folder on the network drive. One person changes a menu at a time and the others can look. Each menu says who made it and who changed it last. Backups keep the pictures too. Settings has Check now on Mac and Windows, and on iPhone and iPad it reads the version on the website. Messages show under Settings on the left, and the Menu Backup messages no longer flicker.",
+  "sig": "Bdua9cr6lthokwhDVbnBASQbn5uVXUKkEnNHQ/mChNPp6+c191G0jmS07AWyWna2oW72CCQ5y2lF2FBb0orOAw==",
+  "page": "index-1.3.5.html",
   "guides": {
-    "Complete-Guide.pdf": "7642d57a694f4c1916c373dfe398d8f9a32561763a5bd91ff2bc9a07fae18aa4",
-    "Quick-Guide.pdf": "41a2a44286e9290d7f328e2950716be926653b9a06e2b33b3a1a3c43d4d0c846",
-    "When-Something-Goes-Wrong.pdf": "4f9af90160af1ae4d1e27ef34dd42195f107c434efadb7402a40e98525bea220"
+    "Complete-Guide.pdf": "84d6be251dfa765cf47b5cefeff12c756f55fda7c966933aae674d9a5e883579",
+    "Quick-Guide.pdf": "daa2d22a3c9bcafe030fd2ee121df49eb0e99b2115d3279925fcb98f1186064c",
+    "When-Something-Goes-Wrong.pdf": "99fc600cc45cf2f49bc6eeeed399a7ecaf5a12e3c9c41c7a065f454ce212cd13"
   },
-  "guidesSig": "eK2KWZNL5q9VshwEYOdhquAyg4ncUTdBT8LfVSKaZlP9kAJ9wLsFu6RDqn/qY+zIsjZztpWmz+h+6FI9L2qgAA==",
+  "guidesSig": "W2usGqoi4lL/tnJeEmq/Ooa0YjNQosSAoOv2si7Cb5ZW3A2c5lB4HZrxvavMxOyglI2AfD6aywEAeayHAJItCg==",
   "installers": {
     "mac": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.4/Chequers.Kitchen.Ledger.Mac.zip",
-      "sha256": "32337a67173aefef937c5eb7e10199558e3158144f7eabf02bb7deb5ab7c8f96",
-      "size": 126357960
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "5136576242aba909eca82acb77b04729060bbd007c74de35e4a76952f760fd01",
+      "size": 126832975
     },
     "win": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.4/Chequers.Kitchen.Ledger.Setup.exe",
-      "sha256": "a7409ecebe2e58452284ba27401bdf15223744cee2b3b5b9af20099bd7d5369e",
-      "size": 107372323
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "365aa562d8ff89e3e7d53d677b643580a2f3b39bbac730e7c80123ea33bce869",
+      "size": 107854415
     }
   },
-  "installersSig": "svKzhuS9ZBFAwhsWwi6vbT6BkTeBtVcwox1QRpjlVZG7G2L20loMp9/Z7utjL2AnEmYsW54SarDxRtrzIKs7Cg=="
+  "installersSig": "oXcRAOkp9J+J1lX9Z/YqyzIui13LDOGUWnhNmzJP1qXxNRN3PSq5H5Na7eaGIFaKGryynnxhZ29VTd83grvWAg=="
 }
