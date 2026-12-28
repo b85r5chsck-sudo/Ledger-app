@@ -663,6 +663,7 @@
       reportSync(wasJoin, took, skipped, kept, removedOnline, joinChoice);
       if (!info.rejected) settled = true; // 1.2.7 — the one-off tidy waits for this
       announceDevice(false); // 1.2.9
+      tellNameClash(); // 1.3.5.1
       sayRecipeClash(clash); // 1.3.1
       setStatus(info.rejected ? "syncing" : "synced", "", { applied: applied, changes: changes, sent: sent, conflicts: conflicts });
     }, function (e) {
@@ -687,7 +688,7 @@
   // 1.2.9 — NAMES IN USE: each device that syncs keeps one line online (kind "meta", key "device:<id>") with its
   // name, its kind and when it last synced, so every device sees the same names. "Free up name" marks another
   // device's line freed (never deleted: the online copy keeps a deleted line deleted for good). A device that
-  // finds its own name freed forgets it and is asked for a name again.
+  // finds its own name freed is still in use: it keeps the name and puts its line back (1.3.5.1).
   var lastAnnounce = 0;
   function myDeviceId() { return typeof computerId === "function" ? computerId() : ""; }
   function noteDevices(rows, m) {
@@ -697,17 +698,14 @@
       if (r.kind !== "meta" || String(r.key).indexOf("device:") !== 0 || r.deleted || !r.data) return;
       var id = String(r.key).slice(7), d = r.data;
       var wasD = m.devices[id] || {}; // 1.3.1 — the order letter stays this device's for good, also when an older app writes the line without it
-      m.devices[id] = { name: String(d.name || ""), kind: String(d.kind || ""), at: String(d.at || ""), freed: !!d.freed, by: String(r.updated_by || ""), letter: String(d.letter || wasD.letter || ""), letterAt: String(d.letterAt || wasD.letterAt || ""), run: d.run || wasD.run || null };
+      m.devices[id] = { name: String(d.name || ""), kind: String(d.kind || ""), at: String(d.at || ""), freed: !!d.freed, by: String(r.updated_by || ""), letter: String(d.letter || wasD.letter || ""), letterAt: String(d.letterAt || wasD.letterAt || ""), run: d.run || wasD.run || null, ledger: d.ledger && d.ledger.at ? { at: String(d.ledger.at), file: String(d.ledger.file || ""), folder: String(d.ledger.folder || "") } : null }; // 1.3.5.1 — ledger
       if (id === mine) {
         if (d.run) raiseOrderRun(d.run); // this device's own count, if its storage was cleared or an older backup put back
         if (d.letter && !readJsonKey(ORDER_LETTER_KEY)) lsSet(ORDER_LETTER_KEY, JSON.stringify({ letter: String(d.letter), since: String(d.letterAt || ""), by: id }));
       }
       any = true;
-      if (id === mine && d.freed && typeof computerName === "function" && computerName() && String(d.name || "").toLowerCase() === computerName().toLowerCase()) {
-        try { localStorage.setItem(COMPUTER_NAME_KEY, ""); } catch (e) {}
-        lastAnnounce = 0;
-        if (typeof updateComputerNameUI === "function") updateComputerNameUI();
-        if (typeof maybeAskDeviceName === "function") setTimeout(maybeAskDeviceName, 0);
+      if (id === mine && d.freed) {
+        lastAnnounce = 0; // 1.3.5.1 — this device is still in use, so it keeps its name: the end of this sync says so online
       }
     });
     return any;
@@ -746,8 +744,9 @@
     var kind = "", m = cloudMeta(); try { kind = localStorage.getItem(DEVICE_KIND_KEY) || ""; } catch (e) {}
     var data = { name: name, kind: kind, at: new Date().toISOString() };
     if (letter) { data.letter = letter.letter; data.letterAt = letter.since; data.run = orderRun(); }
+    var led = typeof myLedgerLine === "function" ? myLedgerLine() : null; if (led) data.ledger = led; // 1.3.5.1
     lastAnnounce = Date.now();
-    return putDeviceRow(id, data).then(function () { m.devices = m.devices || {}; m.devices[id] = { name: name, kind: kind, at: data.at, freed: false, by: name, letter: data.letter || "", letterAt: data.letterAt || "", run: data.run || null }; quietPersist(); })
+    return putDeviceRow(id, data).then(function () { m.devices = m.devices || {}; m.devices[id] = { name: name, kind: kind, at: data.at, freed: false, by: name, letter: data.letter || "", letterAt: data.letterAt || "", run: data.run || null, ledger: data.ledger || null }; quietPersist(); })
       .catch(function () { lastAnnounce = 0; });
   }
   window.klDevices = {

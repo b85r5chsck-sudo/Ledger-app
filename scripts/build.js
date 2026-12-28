@@ -82,7 +82,7 @@ fs.writeFileSync(path.join(out, "version.json"), JSON.stringify({ version }) + "
 const desk = path.join(root, "desktop");
 if (fs.existsSync(desk)) {
   fs.mkdirSync(path.join(out, "desktop"), { recursive: true });
-  for (const f of fs.readdirSync(desk)) if (f === "update.json" || /^index-\d+\.\d+\.\d+\.html$/.test(f)) {
+  for (const f of fs.readdirSync(desk)) if (f === "update.json" || /^index-\d+\.\d+\.\d+(\.\d+)?\.html$/.test(f)) {
     fs.copyFileSync(path.join(desk, f), path.join(out, "desktop", f));
     // also as .page: Cloudflare redirects .html addresses, and functions/desktop/[file].js
     // serves this copy at the .html address instead, so the app's download isn't redirected

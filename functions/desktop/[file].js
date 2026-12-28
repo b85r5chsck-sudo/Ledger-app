@@ -5,7 +5,7 @@
 // exact bytes. The build stores each page a second time as index-<version>.page,
 // which Cloudflare serves unchanged and never redirects.
 export async function onRequest({ params, request, env, next }) {
-  const m = /^(index-\d+\.\d+\.\d+)\.html$/.exec(String(params.file || ""));
+  const m = /^(index-\d+\.\d+\.\d+(?:\.\d+)?)\.html$/.exec(String(params.file || ""));
   if (!m || (request.method !== "GET" && request.method !== "HEAD")) return next();
   const u = new URL(request.url);
   u.pathname = "/desktop/" + m[1] + ".page";
