@@ -1,27 +1,27 @@
 {
-  "version": "1.3.5",
-  "minApp": "1.3.5",
-  "sha256": "027170abfd3836252079b4c787058085cfc977940a4fe0bc2fc949f5c035d337",
-  "notes": "Computers linked to the same ledger now share their Menu Maker menus, with every background, photo and logo, in a Menus folder on the network drive. One person changes a menu at a time and the others can look. Each menu says who made it and who changed it last. Backups keep the pictures too. Settings has Check now on Mac and Windows, and on iPhone and iPad it reads the version on the website. Messages show under Settings on the left, and the Menu Backup messages no longer flicker.",
-  "sig": "Bdua9cr6lthokwhDVbnBASQbn5uVXUKkEnNHQ/mChNPp6+c191G0jmS07AWyWna2oW72CCQ5y2lF2FBb0orOAw==",
-  "page": "index-1.3.5.html",
+  "version": "1.3.5.1",
+  "minApp": "1.3.5.1",
+  "sha256": "423b18890a06b0e5f1bbc8966ee791991c749902390f1a53dbec0fee75985750",
+  "notes": "A new Menu Maker screen, with 34 ready-made backgrounds you can change, and your menu always showing on the right. Menus can be exported to a file and imported in another copy of the app, saved styles can be used again, and the daily backup keeps every menu in full. A device keeps its name for good: to change it, go to Settings, General, Change name. The app also warns you if a computer is linked to a different ledger from the others, and Date from in the costings spreadsheet is right when it's made late at night.",
+  "sig": "mHz1T15nS6Gdc2pf4MNC1ioqZ+7t6HL4W77paxnYQeX83y2RZb77R/q3nRreCKo2B5BYhiR+O1TBlqGvkDcNDQ==",
+  "page": "index-1.3.5.1.html",
   "guides": {
-    "Complete-Guide.pdf": "84d6be251dfa765cf47b5cefeff12c756f55fda7c966933aae674d9a5e883579",
-    "Quick-Guide.pdf": "daa2d22a3c9bcafe030fd2ee121df49eb0e99b2115d3279925fcb98f1186064c",
-    "When-Something-Goes-Wrong.pdf": "99fc600cc45cf2f49bc6eeeed399a7ecaf5a12e3c9c41c7a065f454ce212cd13"
+    "Complete-Guide.pdf": "fde6c947b3139c01fe6f0b05545372d08b9c7b9920eaa10fa182d55cf04e0045",
+    "Quick-Guide.pdf": "b2aca6c4cbb988753773b4c05928749fb1d6b7a9f4cde68190c5ad512975733e",
+    "When-Something-Goes-Wrong.pdf": "3ebc67885e786abc2497f4d79c53f80121d3e0dc5d0d1cd81e66e10de28d4f79"
   },
-  "guidesSig": "W2usGqoi4lL/tnJeEmq/Ooa0YjNQosSAoOv2si7Cb5ZW3A2c5lB4HZrxvavMxOyglI2AfD6aywEAeayHAJItCg==",
+  "guidesSig": "PZt1OBrF13DdcsWs55Ro5uLO5mcWljzlRXSjjEhItscej4j4iL7nNHk0XZie94s2Lpeii48/9ng0f0+qyKbsDg==",
   "installers": {
     "mac": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5/Chequers.Kitchen.Ledger.Mac.zip",
-      "sha256": "5136576242aba909eca82acb77b04729060bbd007c74de35e4a76952f760fd01",
-      "size": 126832975
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.1/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "7fc741bcf993fda00cb18900ad6ce126c1f3ae2f212678c80ffeff51170609bf",
+      "size": 130835691
     },
     "win": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5/Chequers.Kitchen.Ledger.Setup.exe",
-      "sha256": "365aa562d8ff89e3e7d53d677b643580a2f3b39bbac730e7c80123ea33bce869",
-      "size": 107854415
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.1/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "243fbe7b21e49b017587be96096cee77058b6db7a78bc8179ca97386bb1026b1",
+      "size": 111906364
     }
   },
-  "installersSig": "oXcRAOkp9J+J1lX9Z/YqyzIui13LDOGUWnhNmzJP1qXxNRN3PSq5H5Na7eaGIFaKGryynnxhZ29VTd83grvWAg=="
+  "installersSig": "0tP5xdtMjutVMI1MxlED13ic0ogGIWEoUr7W1r9/QKyv3jkNKd/OkYOmnS6ixxOkF//FgOtohndP+arlWjLHCg=="
 }
