@@ -626,7 +626,9 @@
         }
         settle();
         if (applied) relink();
-        if (maxRev !== m.lastRev) { m.lastRev = maxRev; changed = true; }
+        if (takeCourses(rows, m)) changed = true; // 1.3.5.2 — the dishes are in by now
+        // 1.3.5.2 — only devices saying they are still there: nothing to save now (it is asked for again after a restart)
+        if (maxRev !== m.lastRev) { m.lastRev = maxRev; if (!rows.every(function (r) { return r.kind === "meta" && String(r.key).indexOf("device:") === 0; })) changed = true; }
 
         // 2. this device's changes and deletions, compared with the agreed state
         var now = snapshot(), out = [];
@@ -645,7 +647,8 @@
         });
         sent = out.length;
         if (out.length) changed = true;
-        return push(out, base, g, info).then(function () { return sendOrderSettings(m, g); }); // 1.3.1
+        return push(out, base, g, info).then(function () { return sendOrderSettings(m, g); }) // 1.3.1
+          .then(function () { return sendCourses(m, g); }).then(function (some) { if (some) changed = true; }); // 1.3.5.2
       });
     }).then(function () {
       // 1.3.1 — this device's letter is taken, and told to the others, before its first order
@@ -689,7 +692,9 @@
   // name, its kind and when it last synced, so every device sees the same names. "Free up name" marks another
   // device's line freed (never deleted: the online copy keeps a deleted line deleted for good). A device that
   // finds its own name freed is still in use: it keeps the name and puts its line back (1.3.5.1).
-  var lastAnnounce = 0;
+  // 1.3.5.2 — the line also says the app version, and "out" once someone signs out here. It is sent every 30 minutes, so
+  // Simon can see in Supabase which devices are signed in (Who is signed in.sql). Nothing in the app shows it.
+  var lastAnnounce = 0, ANNOUNCE_MS = 30 * 60 * 1000;
   function myDeviceId() { return typeof computerId === "function" ? computerId() : ""; }
   function noteDevices(rows, m) {
     var any = false, mine = myDeviceId();
@@ -703,7 +708,8 @@
         if (d.run) raiseOrderRun(d.run); // this device's own count, if its storage was cleared or an older backup put back
         if (d.letter && !readJsonKey(ORDER_LETTER_KEY)) lsSet(ORDER_LETTER_KEY, JSON.stringify({ letter: String(d.letter), since: String(d.letterAt || ""), by: id }));
       }
-      any = true;
+      var strip = function (x) { return stable(Object.assign({}, x, { at: "" })); };
+      if (strip(wasD) !== strip(m.devices[id])) any = true; // 1.3.5.2 — a new "last seen" alone isn't worth saving everything for
       if (id === mine && d.freed) {
         lastAnnounce = 0; // 1.3.5.1 — this device is still in use, so it keeps its name: the end of this sync says so online
       }
@@ -735,14 +741,72 @@
     return api("?on_conflict=owner,kind,key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ kind: "meta", key: ORDERS_KEY, data: data, fp: fpOf(data), deleted: false, updated_by: computer() }]) }, g)
       .then(function () { m.ordersSent = data.at; });
   }
-  // this device's own line: when its name changes, and once every 6 hours so "last seen" stays true
+
+  // 1.3.5.2 — COURSES: what each Menu Item Recipe is on the menu, and the order of the By course list, on every device. A line
+  // for each dish (kind "meta", key "course:<cloudId>") and one for the order. Apps before 1.3.5.2 leave these lines alone.
+  // m.courses is what this device and the online copy last agreed; m.courseWait is lines whose dish isn't here yet.
+  var COURSE = "course:", COURSE_ORDER = "settings:courseorder";
+  function coursePrint(k, d) { return k === COURSE_ORDER ? rcOrderPrint(d) : String((d && d.course) || ""); }
+  function coursesHere() {
+    var o = {};
+    mmMenuRecipes().forEach(function (r) { if (r.cloudId) o[COURSE + r.cloudId] = { course: mmCourseOf(r), name: r.name || "" }; });
+    o[COURSE_ORDER] = rcOrder();
+    return o;
+  }
+  function takeCourses(rows, m) {
+    var wait = Object.assign({}, m.courseWait), base = m.courses = m.courses || {}, set = [];
+    rows.forEach(function (r) { if (r.kind === "meta" && !r.deleted && r.data && (r.key === COURSE_ORDER || String(r.key).indexOf(COURSE) === 0)) wait[r.key] = r.data; });
+    var keys = Object.keys(wait); if (!keys.length) return false;
+    var here = coursesHere(), any = false;
+    keys.forEach(function (k) {
+      if (!here[k]) return; // its dish hasn't come in yet
+      var L = coursePrint(k, here[k]), R = coursePrint(k, wait[k]), B = base[k] || "";
+      if (L !== R && L === B) set.push([k, wait[k]]); // changed only there. Changed here too: this device's goes up below
+      if (B !== R) { base[k] = R; any = true; }
+      delete wait[k];
+    });
+    if (stable(wait) !== stable(m.courseWait || {})) { m.courseWait = wait; any = true; }
+    if (!set.length) return any;
+    mmEverywhere(function (mm) { // Undo steps too, so Undo never takes back another device's change
+      var c = Object.assign({}, mm.courses && typeof mm.courses === "object" && !Array.isArray(mm.courses) ? mm.courses : {});
+      set.forEach(function (x) {
+        if (x[0] === COURSE_ORDER) { mm.listOrder = rcTidyOrder(x[1]); return; }
+        var r = state.recipes.find(function (y) { return COURSE + y.cloudId === x[0]; });
+        if (r) c[r.id] = { name: r.name, course: String(x[1].course || "") };
+      });
+      mm.courses = c;
+    });
+    try {
+      renderRecipeCards("batch");
+      document.querySelectorAll("[data-mm-course]").forEach(function (b) { var ed = b.closest(".recipe-editor"), r = ed && state.recipes.find(function (y) { return y.id === ed.dataset.recipeId; }); if (r) b.setAttribute("aria-pressed", String(mmCourseOf(r) === b.dataset.mmCourse)); });
+    } catch (e) {}
+    return true;
+  }
+  function sendCourses(m, g) {
+    var here = coursesHere(), base = m.courses = m.courses || {}, out = Object.keys(here).filter(function (k) { return coursePrint(k, here[k]) !== (base[k] || ""); });
+    var chunks = []; for (var i = 0; i < out.length; i += 500) chunks.push(out.slice(i, i + 500));
+    return chunks.reduce(function (p, c) {
+      return p.then(function () {
+        return api("?on_conflict=owner,kind,key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(c.map(function (k) { return { kind: "meta", key: k, data: here[k], fp: fpOf(here[k]), deleted: false, updated_by: computer() }; })) }, g);
+      }).then(function () { c.forEach(function (k) { base[k] = coursePrint(k, here[k]); }); });
+    }, Promise.resolve()).then(function () { return out.length > 0; });
+  }
+
+  // this device's own line: when its name changes, and every 30 minutes so "last seen" stays true
+  function sayingOut() { // 1.3.5.2 — signed out by hand: the line says so. Sent with the sign-in that is about to go; if it can't be sent, "last seen" just stops
+    var id = myDeviceId(), d = id && ((cloudMeta().devices || {})[id]); if (!session || !d || !d.at) return;
+    var data = { name: d.name || "", kind: d.kind || "", at: new Date().toISOString(), v: APP_VERSION, out: true };
+    if (d.letter) { data.letter = d.letter; data.letterAt = d.letterAt || ""; if (d.run) data.run = orderRun(); }
+    if (d.ledger) data.ledger = d.ledger;
+    lastAnnounce = 0; putDeviceRow(id, data).catch(function () {});
+  }
   function announceDevice(force) {
     var name = typeof computerName === "function" ? computerName() : "", id = myDeviceId();
     var letter = readJsonKey(ORDER_LETTER_KEY); if (letter && letter.by !== id) letter = null; // 1.3.1
-    if (!session || !id || (!name && !letter)) return Promise.resolve();
-    if (!force && Date.now() - lastAnnounce < 6 * 3600 * 1000) return Promise.resolve();
+    if (!session || !id) return Promise.resolve(); // 1.3.5.2 — a device with no name sends its line too
+    if (!force && Date.now() - lastAnnounce < ANNOUNCE_MS) return Promise.resolve();
     var kind = "", m = cloudMeta(); try { kind = localStorage.getItem(DEVICE_KIND_KEY) || ""; } catch (e) {}
-    var data = { name: name, kind: kind, at: new Date().toISOString() };
+    var data = { name: name, kind: kind, at: new Date().toISOString(), v: APP_VERSION };
     if (letter) { data.letter = letter.letter; data.letterAt = letter.since; data.run = orderRun(); }
     var led = typeof myLedgerLine === "function" ? myLedgerLine() : null; if (led) data.ledger = led; // 1.3.5.1
     lastAnnounce = Date.now();
@@ -834,7 +898,7 @@
       box.querySelector("b").textContent = session.email || "";
       box.querySelector(".err").textContent = status.error || "";
       box.querySelector('[data-a="now"]').onclick = function () { close(); syncOnce(); };
-      box.querySelector('[data-a="out"]').onclick = function () { signOut(); close(); setStatus("signed-out"); };
+      box.querySelector('[data-a="out"]').onclick = function () { sayingOut(); signOut(); close(); setStatus("signed-out"); };
     } else {
       box.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px">Sign in to the online copy</h3>' +
         '<p style="margin:0 0 12px;color:#555">Use your business\'s ledger sign-in. Every device signed in with it shares the same items, suppliers, recipes and orders.</p>' +
@@ -890,7 +954,7 @@
   }
 
   // ---------- start ----------
-  window.klCloud = { sync: syncOnce, vatBase: vatBase, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { signOut(); setStatus("signed-out"); } };
+  window.klCloud = { sync: syncOnce, vatBase: vatBase, status: function () { return Object.assign({ signedIn: !!session, settled: settled, email: session ? session.email : "", lastReport: lastReport }, status); }, signOut: function () { sayingOut(); signOut(); setStatus("signed-out"); } };
   function start() {
     addChip();
     syncOnce();
