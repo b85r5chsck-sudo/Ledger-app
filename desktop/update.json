@@ -1,27 +1,27 @@
 {
-  "version": "1.3.5.1",
+  "version": "1.3.5.2",
   "minApp": "1.3.5.1",
-  "sha256": "423b18890a06b0e5f1bbc8966ee791991c749902390f1a53dbec0fee75985750",
-  "notes": "A new Menu Maker screen, with 34 ready-made backgrounds you can change, and your menu always showing on the right. Menus can be exported to a file and imported in another copy of the app, saved styles can be used again, and the daily backup keeps every menu in full. A device keeps its name for good: to change it, go to Settings, General, Change name. The app also warns you if a computer is linked to a different ledger from the others, and Date from in the costings spreadsheet is right when it's made late at night.",
-  "sig": "mHz1T15nS6Gdc2pf4MNC1ioqZ+7t6HL4W77paxnYQeX83y2RZb77R/q3nRreCKo2B5BYhiR+O1TBlqGvkDcNDQ==",
-  "page": "index-1.3.5.1.html",
+  "sha256": "afbb8f4b80405392f52fb5c8aa7fca08e5d910eaafff1458b4284c2e093faa16",
+  "notes": "Menu Item Recipe has a new sort, By course: starters, mains, sides and desserts each sit together under a heading, in the order you want. The order and the courses are the same on every device, iPads and phones too. The new Mac app also fixes Install and restart stopping on a second try, and says so if an update didn't go in: each Mac needs that app put in once. Getting ready for more than one business too: each one's app has its own name, pictures, help wording and data. Nothing moves or changes for a business already using it.",
+  "sig": "eOuFB0x0TPMGO1XWbwEblEeUx7/HCmj6QZinj8DpaqNTZE/qUJzXv9YHN6D8CLCZ6mcLNquWHps39D0LDFswDA==",
+  "page": "index-1.3.5.2.html",
   "guides": {
-    "Complete-Guide.pdf": "fde6c947b3139c01fe6f0b05545372d08b9c7b9920eaa10fa182d55cf04e0045",
-    "Quick-Guide.pdf": "b2aca6c4cbb988753773b4c05928749fb1d6b7a9f4cde68190c5ad512975733e",
-    "When-Something-Goes-Wrong.pdf": "3ebc67885e786abc2497f4d79c53f80121d3e0dc5d0d1cd81e66e10de28d4f79"
+    "Complete-Guide.pdf": "4937c1dfac6061300648782e5ea69c70ec4d4820edd0289de0ff926352557101",
+    "Quick-Guide.pdf": "b3f80c7ae165e9ab3bd32df677f14738c7e19fa86f59b18ba57f90ca700d117a",
+    "When-Something-Goes-Wrong.pdf": "24b885bf31a9809422fa3571f15d5b7f31dd8f1df5fdd70fd9df5ec77bdf0b77"
   },
-  "guidesSig": "PZt1OBrF13DdcsWs55Ro5uLO5mcWljzlRXSjjEhItscej4j4iL7nNHk0XZie94s2Lpeii48/9ng0f0+qyKbsDg==",
+  "guidesSig": "mB6uzVn6oWh5JJQdZn+ZiBMOSNZu/PAtyTqg31HMV60P+UhzqhL7HSK4fqSakupnSXqv1smXMeaPmeNpaqQPBA==",
   "installers": {
     "mac": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.1/Chequers.Kitchen.Ledger.Mac.zip",
-      "sha256": "7fc741bcf993fda00cb18900ad6ce126c1f3ae2f212678c80ffeff51170609bf",
-      "size": 130835691
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.2/Chequers.Kitchen.Ledger.Mac.zip",
+      "sha256": "2f670685cb20008faa1d48be0ccec7588c07cdba4f5164b9ae13ee23b0826362",
+      "size": 131190835
     },
     "win": {
-      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.1/Chequers.Kitchen.Ledger.Setup.exe",
-      "sha256": "243fbe7b21e49b017587be96096cee77058b6db7a78bc8179ca97386bb1026b1",
-      "size": 111906364
+      "url": "https://github.com/b85r5chsck-sudo/Ledger-app/releases/download/v1.3.5.2/Chequers.Kitchen.Ledger.Setup.exe",
+      "sha256": "8ee1e1cdc86c9c9fb9e66b9b8c551e5da5135e79331dd10aa324a02955b4626b",
+      "size": 112092654
     }
   },
-  "installersSig": "0tP5xdtMjutVMI1MxlED13ic0ogGIWEoUr7W1r9/QKyv3jkNKd/OkYOmnS6ixxOkF//FgOtohndP+arlWjLHCg=="
+  "installersSig": "5mjF8O1W7WNjUMd0ucxBsDCTZd/CCa9Wqf8NnIgH639yeEtINmHSEqt83hMjOR1rXGpMjWyobSSYg1dhZX4QCA=="
 }
